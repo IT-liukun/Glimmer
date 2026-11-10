@@ -1,0 +1,732 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>微光 UI 稿</title>
+  <link rel="stylesheet" href="ui.css" />
+</head>
+<body>
+  <main class="catalog">
+    <h1>微光 UI 稿</h1>
+    <p class="lead">月夜蓝底，星金标金额，萤绿标当前位置。页面内容按《原型图描述文档》。用户端宽 360。管理端另有桌面稿。</p>
+
+    <h2>用户端</h2>
+    <div class="board">
+      <figure>
+        <div class="phone">
+          <div class="body stack-query">
+            <div class="fill">
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">助学书本</span><span class="pill go">进行中</span></div><span class="date">2026-09-01</span></div>
+              <div class="sub" style="margin-top:6px">善款 ¥12,800.00 · 开销 ¥1,000.00</div>
+              <div class="sub">2 名受益人</div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">社区义诊</span><span class="pill">已完成</span></div><span class="date">2026-08-12</span></div>
+              <div class="sub" style="margin-top:6px">善款 ¥6,500.00 · 开销 ¥6,200.00</div>
+              <div class="sub">1 名受益人</div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">冬季取暖</span><span class="pill">已关闭</span></div><span class="date">2026-10-18</span></div>
+              <div class="sub" style="margin-top:6px">善款 ¥0.00 · 开销 ¥0.00</div>
+              <div class="sub">1 名受益人</div>
+            </div>
+            </div>
+            <div class="query-dock">
+              <div class="query-panel">
+                <input class="search" value="" placeholder="项目名称" />
+                <div class="filters">
+                  <span class="chip on">全部</span>
+                  <span class="chip">进行中</span>
+                  <span class="chip">已完成</span>
+                  <span class="chip">已关闭</span>
+                </div>
+              </div>
+              <button type="button" class="query-fold">展开查询</button>
+            </div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>商店</span><span>善款</span><span>我的</span></div>
+        </div>
+        <figcaption>项目</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body snug">
+            <div class="row"><span class="name">助学书本</span><span class="pill go">进行中</span></div>
+            <p class="sub">为两名学生准备本学期书本和文具。</p>
+            <div class="sub">2026-09-01 · 2 名受益人 <span class="pill go">包含我</span></div>
+            <div class="stats">
+              <div><span class="sub">善款</span><b>¥12,800.00</b></div>
+              <div><span class="sub">开销</span><b>¥1,000.00</b></div>
+              <div><span class="sub">结余</span><b>¥11,800.00</b></div>
+            </div>
+            <div class="section">进展</div>
+            <div class="card">
+              <div class="row"><span>书本已发放</span><span class="date">2026-10-16</span></div>
+              <div class="sub" style="margin-top:6px">两名学生已领到本学期书本。</div>
+            </div>
+            <div class="more">查看更多进展</div>
+            <div class="section">善款</div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="dot"></span><span>匿名捐款人</span><span class="pill go">我的捐款</span></div><span class="date">2026-10-02</span></div>
+              <div class="sub" style="margin-top:6px">¥200.00 · 微信支付</div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="avatar">张</span><span>张三</span></div><span class="date">2026-09-28</span></div>
+              <div class="sub" style="margin-top:6px">¥500.00 · 支付宝</div>
+            </div>
+            <div class="section">开销</div>
+            <div class="card">
+              <div class="row"><span>物资采购</span><span class="date">2026-10-15</span></div>
+              <div class="sub" style="margin-top:6px">¥820.00 · 书本与文具</div>
+            </div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>商店</span><span>善款</span><span>我的</span></div>
+        </div>
+        <figcaption>项目详情</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="filters">
+              <span class="chip on">全部</span>
+              <span class="chip">已安排</span>
+              <span class="chip">尚未安排</span>
+            </div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="dot"></span><span>匿名捐款人</span></div><span class="date">2026-10-02</span></div>
+              <div class="sub" style="margin-top:6px">¥200.00 · 微信支付</div>
+              <div class="link" style="text-align:left">助学书本</div>
+            </div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="avatar">李</span><span>李明</span></div><span class="date">2026-09-20</span></div>
+              <div class="sub" style="margin-top:6px">¥100.00 · 微信支付</div>
+              <div class="sub">尚未安排到具体项目</div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span class="on">善款</span><span>我的</span></div>
+        </div>
+        <figcaption>善款</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body login">
+            <div class="center-form">
+              <div class="card" style="min-height:120px;display:flex;align-items:center;justify-content:center">微信登录二维码</div>
+              <div class="sub" style="text-align:center">用微信扫一扫，并在手机上确认</div>
+              <div class="row"><span></span><button class="btn gold">我已在微信确认</button></div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span>善款</span><span class="on">我的</span></div>
+        </div>
+        <figcaption>我的 · 微信扫码登录</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="section"><span>请在微信中打开</span></div>
+            <div class="sub">移动端只在微信内置浏览器里登录。点「微信登录」后使用当前微信身份。没有手机号和密码。</div>
+            <div class="row"><span></span><button class="btn gold">微信登录</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span>善款</span><span class="on">我的</span></div>
+        </div>
+        <figcaption>我的 · 微信内登录</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="ops" style="margin-bottom:10px"><span class="sub">138****1001</span><button class="btn">退出</button></div>
+            <div class="stats">
+              <div><span class="sub">累计</span><b>¥700.00</b></div>
+              <div><span class="sub">已进入项目</span><b>¥200.00</b></div>
+              <div><span class="sub">尚未安排</span><b>¥500.00</b></div>
+            </div>
+            <div class="card">
+              <div class="left"><span>匿名捐款人</span><span>匿名</span><span class="sub">微信支付</span></div>
+              <div class="ops" style="margin-top:8px"><button class="btn">解除绑定</button><button class="btn">修改对外资料</button><button class="btn gold">打开</button></div>
+            </div>
+            <div class="link">绑定捐赠身份</div>
+            <div class="section"><span>我的受益</span></div>
+            <div class="row" style="margin-bottom:8px"><span class="sub">周宁 · 110***1234</span><button class="btn">解除绑定</button></div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">助学书本</span><span class="pill go">进行中</span></div><span class="date">2026-09-01</span></div>
+              <div class="sub" style="margin-top:6px">善款 ¥12,800.00 · 开销 ¥1,000.00</div>
+              <div class="sub">2 名受益人</div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span>善款</span><span class="on">我的</span></div>
+        </div>
+        <figcaption>我的 · 已登录</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="card"><div>匿名捐款人 <span class="pill">匿名</span></div><div class="sub">微信支付</div></div>
+            <div class="filters">
+              <span class="chip on">全部</span>
+              <span class="chip">已安排</span>
+              <span class="chip">尚未安排</span>
+            </div>
+            <div class="card">
+              <div class="row"><span class="money">¥200.00</span><span class="date">2026-10-02</span></div>
+              <div class="link" style="text-align:left">助学书本</div>
+            </div>
+            <div class="card">
+              <div class="row"><span class="money">¥500.00</span><span class="date">2026-09-18</span></div>
+              <div class="sub">尚未安排到具体项目</div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span>善款</span><span class="on">我的</span></div>
+        </div>
+        <figcaption>捐款列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="field"><label>平台</label><div class="sub">微信支付</div></div>
+            <div class="field"><label>平台用户 ID</label><div class="sub">oAbc123</div></div>
+            <div class="field"><label>手机号</label><div class="sub">139****0000</div></div>
+            <div class="filters"><span class="chip on">匿名</span><span class="chip">不匿名</span></div>
+            <div class="field"><label>对外展示名</label><input class="search" value="" placeholder="未匿名时公开" /></div>
+            <div class="field"><label>个人说明</label><input class="search" placeholder="不超过 200 字" /></div>
+            <div class="row"><button class="btn">取消</button><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span>商店</span><span>善款</span><span class="on">我的</span></div>
+        </div>
+        <figcaption>修改身份</figcaption>
+      </figure>
+    </div>
+
+    <h2>管理端 · 手机</h2>
+    <div class="board">
+      <figure>
+        <div class="phone">
+          <div class="body stack-query">
+            <div class="fill">
+            <div class="row" style="margin-bottom:10px"><span></span><button class="btn gold">新建项目</button></div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">助学书本</span><span class="pill go">进行中</span></div><span class="date">2026-09-01</span></div>
+              <div class="sub">XM202609010001</div>
+              <div class="sub">善款 ¥12,800.00 · 开销 ¥1,000.00 · 结余 ¥11,800.00</div>
+              <div class="row"><span class="sub">2 名受益人</span><button class="btn gold">打开</button></div>
+            </div>
+            </div>
+            <div class="query-dock">
+              <div class="query-panel">
+                <input class="search" placeholder="项目名称" />
+                <div class="filters">
+                  <span class="chip on">全部</span><span class="chip">进行中</span><span class="chip">已完成</span><span class="chip">已关闭</span><span class="chip">超支</span>
+                </div>
+              </div>
+              <button type="button" class="query-fold">展开查询</button>
+            </div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>项目列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="field"><label>项目名称</label><input class="search" placeholder="不超过 50 字" /></div>
+            <div class="field"><label>项目简介</label><input class="search" /></div>
+            <div class="field"><label>开始日期</label><input class="search" placeholder="YYYY-MM-DD" /></div>
+            <div class="card">
+              <div>周宁 <span class="sub">110***1234</span></div>
+              <div class="sub">助学</div>
+            </div>
+            <div class="link">收起添加受益人</div>
+            <hr class="line" />
+            <div class="row"><span></span><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>新建项目</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body compact">
+            <div class="row"><span class="sub">XM202609010001</span><span class="link" style="margin:0">返回列表</span></div>
+            <div class="row"><span class="name">助学书本</span><span class="pill go">进行中</span></div>
+            <div class="ops"><button class="btn">编辑</button><button class="btn">标记完成</button><button class="btn">标记关闭</button></div>
+            <div class="sub">为两名学生准备本学期书本和文具。</div>
+            <div class="sub">2026-09-01</div>
+            <div class="stats">
+              <div><span class="sub">善款</span><b>¥12,800.00</b></div>
+              <div><span class="sub">开销</span><b>¥1,000.00</b></div>
+              <div><span class="sub">结余</span><b>¥11,800.00</b></div>
+            </div>
+            <div class="section"><span>受益人</span><span class="link">追加受益人</span></div>
+            <div class="card">
+              <div class="row"><span>周宁 110***1234</span><button class="btn">移除</button></div>
+              <div class="sub">助学</div>
+            </div>
+            <div class="section"><span>进展</span><span class="link">发布进展</span></div>
+            <div class="card">
+              <div class="row"><span>书本已发放</span><span class="date">2026-10-16</span></div>
+              <div class="sub">JZ202610160001</div>
+              <div class="sub">两名学生已领到本学期书本。</div>
+              <div class="ops"><button class="btn">编辑</button><button class="btn">删除</button></div>
+            </div>
+            <div class="section"><span>善款</span><span class="link">绑定善款</span></div>
+            <div class="card">
+              <div class="row"><span class="money">¥200.00 匿名捐款人</span><span class="date">2026-10-02</span></div>
+              <div class="sub">SK202610020001</div>
+              <div class="sub">微信支付 · 4200001100202610020001</div>
+              <div class="ops"><button class="btn">打开身份</button><button class="btn">作废</button><button class="btn">解除绑定</button></div>
+            </div>
+            <div class="section"><span>开销</span><span class="link">登记开销</span></div>
+            <div class="card">
+              <div class="row"><span>书本与文具</span><span class="date">2026-10-15</span></div>
+              <div class="sub">物资采购 · ¥820.00 · KX202610150001</div>
+              <div class="ops"><button class="btn">编辑</button><button class="btn">删除</button></div>
+            </div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>项目详情</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="field"><label>开销日期</label><input class="search" value="2026-10-19" /></div>
+            <div class="field"><label>类别</label><input class="search" value="物资采购" /></div>
+            <div class="field"><label>金额</label><input class="search" placeholder="大于 0" /></div>
+            <div class="field"><label>说明</label><input class="search" /></div>
+            <div class="row"><span></span><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>登记开销</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="ops" style="margin-bottom:8px"><button class="btn">新建善款</button><button class="btn">批量导入</button><button class="btn gold">批量作废</button></div>
+            <input class="search" placeholder="订单编号" />
+            <input class="search" placeholder="捐款身份姓名/手机号" />
+            <div class="filters"><span class="chip on">全部</span><span class="chip">已安排</span><span class="chip">尚未安排</span></div>
+            <div class="card">
+              <div class="row"><span class="money">¥200.00 匿名捐款人</span><span class="date">2026-10-02</span></div>
+              <div class="sub">SK202610020001</div>
+              <div class="sub">助学书本</div>
+              <div class="ops"><button class="btn">展开</button><button class="btn">打开身份</button><button class="btn">作废</button></div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span class="on">善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>善款列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <input class="search" placeholder="平台用户 ID" />
+            <input class="search" placeholder="手机号" />
+            <input class="search" placeholder="对外展示名" />
+            <div class="card"><div class="row"><span>微信支付 · oAbc123 · 匿名捐款人 · 13900000000</span><button class="btn gold">添加</button></div></div>
+            <hr class="line" />
+            <div class="field"><label>订单编号</label><input class="search" /></div>
+            <div class="field"><label>金额</label><input class="search" /></div>
+            <div class="field"><label>捐款日期</label><input class="search" placeholder="YYYY-MM-DD" /></div>
+            <div class="field"><label>备注</label><input class="search" /></div>
+            <div class="row"><span></span><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span class="on">善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>单笔录入</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="card">
+              <div class="sub">善款编号 SK202610020001</div>
+              <div class="sub">订单编号 4200001100202610020001</div>
+              <div class="money">¥200.00</div>
+              <div class="sub">2026-10-02 · 助学书本 · XM202609010001</div>
+              <div class="sub">微信支付 · oAbc123 · 匿名</div>
+              <div class="sub">13900000000 · 用户未修改</div>
+            </div>
+            <div class="field"><label>作废原因</label><input class="search" placeholder="必填" /></div>
+            <div class="note">确认后记入作废善款，不再挂项目。项目合计会减去这笔。</div>
+            <div class="row"><button class="btn">取消</button><button class="btn gold">确认作废</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span class="on">善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>作废确认</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="row" style="margin-bottom:10px"><span class="name">受益人</span><button class="btn gold">新建受益人</button></div>
+            <input class="search" placeholder="姓名" />
+            <div class="card">
+              <div>周宁 110***1234</div>
+              <div class="sub">助学</div>
+              <div class="ops"><button class="btn gold">打开</button></div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>善款</span><span class="on">受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>受益人列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="menu-row">捐款身份</div>
+            <div class="menu-row">导入文档</div>
+            <div class="menu-row">作废善款</div>
+            <div class="menu-row">管理员</div>
+          </div>
+          <div class="tabs"><span>项目</span><span>善款</span><span>受益人</span><span class="on">其他</span></div>
+        </div>
+        <figcaption>其他</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="note">新增就是新录入一条记录。不再使用时直接删除这条记录。本页没有新增、编辑、删除。</div>
+            <input class="search" placeholder="姓名" />
+            <div class="card"><div>李管理</div><div class="sub">138***1001</div></div>
+            <div class="card"><div>周管理</div><div class="sub">139***0000</div></div>
+          </div>
+          <div class="tabs"><span>项目</span><span>善款</span><span>受益人</span><span class="on">其他</span></div>
+        </div>
+        <figcaption>管理员名单</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="field"><label>项目名称</label><input class="search" value="助学书本" /></div>
+            <div class="field"><label>项目简介</label><input class="search" value="为两名学生准备本学期书本和文具。" /></div>
+            <div class="field"><label>开始日期</label><input class="search" value="2026-09-01" /></div>
+            <div class="row"><button class="btn">取消</button><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>编辑项目</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <input class="search" placeholder="姓名或唯一 ID" />
+            <div class="card"><div>陈晓 320***8891</div><div class="sub">无</div><div class="ops"><button class="btn gold">添加</button></div></div>
+            <div class="pager">第 1 / 2 页 · 上一页 · 下一页</div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>追加受益人</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <input class="search" placeholder="订单编号" />
+            <div class="card">
+              <div class="row"><span class="money">¥100.00</span><span class="date">2026-09-20</span></div>
+              <div class="sub">SK202609200008 · 李明</div>
+              <div class="sub">微信支付 · oAbc889</div>
+              <div class="ops"><button class="btn gold">绑定</button></div>
+            </div>
+            <div class="pager">第 1 / 1 页</div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>选择尚未安排的善款</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="field"><label>日期</label><input class="search" value="2026-10-19" /></div>
+            <div class="field"><label>标题</label><input class="search" /></div>
+            <div class="field"><label>正文</label><input class="search" /></div>
+            <div class="field"><label>图片</label><div class="sub">选填</div></div>
+            <div class="row"><span></span><button class="btn gold">保存</button></div>
+          </div>
+          <div class="tabs"><span class="on">项目</span><span>善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>发布进展</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="ops" style="margin-bottom:8px"><button class="btn">下载模板</button><button class="btn gold">上传</button></div>
+            <div class="card"><div class="sub">第 4 行</div><div>订单编号不存在，本行失败。整批不写入。</div></div>
+            <div class="row"><span></span><button class="btn gold" disabled>确认写入</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span class="on">善款</span><span>受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>导入预览</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="sub">微信支付 · oAbc123</div>
+            <div class="sub">匿名 · 展示名为空</div>
+            <div class="sub">139***0000 · 用户未修改</div>
+            <div class="section">名下善款</div>
+            <div class="filters"><span class="chip on">全部</span><span class="chip">已安排</span><span class="chip">尚未安排</span></div>
+            <div class="card"><div class="money">¥200.00</div><div class="sub">SK202610020001 · 助学书本 · 2026-10-02</div></div>
+            <div class="row"><span></span><button class="btn gold">更正对外资料</button></div>
+          </div>
+          <div class="tabs"><span>项目</span><span>善款</span><span>受益人</span><span class="on">其他</span></div>
+        </div>
+        <figcaption>身份详情</figcaption>
+      </figure>
+
+      <figure>
+        <div class="phone">
+          <div class="body">
+            <div class="name">周宁</div>
+            <div class="sub">110***1234</div>
+            <div class="sub">助学</div>
+            <div class="section"><span>已加入的项目</span><span class="link">创建项目</span></div>
+            <div class="card">
+              <div class="row"><div class="left"><span class="name">助学书本</span><span class="pill go">进行中</span></div><span class="date">2026-09-01</span></div>
+              <div class="sub" style="margin-top:6px">善款 ¥12,800.00 · 开销 ¥1,000.00 · 结余 ¥11,800.00</div>
+              <div class="row"><span class="sub">2 名受益人</span><button class="btn gold">打开</button></div>
+            </div>
+          </div>
+          <div class="tabs"><span>项目</span><span>善款</span><span class="on">受益人</span><span>其他</span></div>
+        </div>
+        <figcaption>受益人详情</figcaption>
+      </figure>
+    </div>
+
+    <h2>管理端 · 桌面</h2>
+    <div class="board">
+      <figure>
+        <div class="desk gate">
+          <div class="main">
+            <div class="center-form">
+              <div class="card" style="min-height:120px;display:flex;align-items:center;justify-content:center">微信登录二维码</div>
+              <div class="sub" style="text-align:center">没有单独的管理端登录。先在用户端「我的」扫码，管理员再点「去记账」。</div>
+            </div>
+          </div>
+        </div>
+        <figcaption>管理端不单独登录</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span class="on">项目</span>
+            <span>善款</span>
+            <span>受益人</span>
+            <span>捐款身份</span>
+            <span>导入文档</span>
+            <span>作废善款</span>
+            <span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="bar"><button class="btn gold">新建项目</button></div>
+            <div class="pair">
+              <input class="search" placeholder="项目编号" />
+              <input class="search" placeholder="项目名称" />
+            </div>
+            <div class="filters"><span class="chip on">全部</span><span class="chip">进行中</span><span class="chip">已完成</span><span class="chip">已关闭</span><span class="chip">超支</span></div>
+            <div class="querybar"><button class="btn">清除</button><button class="btn gold">查询</button></div>
+            <table>
+              <thead><tr><th>项目编号</th><th>名称</th><th>状态</th><th>开始日期</th><th>善款</th><th>开销</th><th>结余</th><th>受益人</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>XM202609010001</td><td>助学书本</td><td>进行中</td><td>2026-09-01</td><td class="money">¥12,800.00</td><td class="money">¥1,000.00</td><td class="money">¥11,800.00</td><td>2</td><td><button class="btn gold">打开</button></td></tr>
+                <tr><td>XM202608120002</td><td>社区义诊</td><td>已完成</td><td>2026-08-12</td><td class="money">¥6,500.00</td><td class="money">¥6,200.00</td><td class="money">¥300.00</td><td>1</td><td><button class="btn gold">打开</button></td></tr>
+              </tbody>
+            </table>
+            <div class="pager">共 3 条 · 10条/页 · 上一页 · <b>1</b> · 下一页 · 前往</div>
+          </div>
+          </div>
+        </div>
+        <figcaption>项目列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span class="on">项目</span><span>善款</span><span>受益人</span><span>捐款身份</span><span>导入文档</span><span>作废善款</span><span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="row"><span>XM202609010001</span><button class="btn">返回列表</button></div>
+            <div class="row" style="margin-top:8px"><span class="name">助学书本</span><span class="pill go">进行中</span></div>
+            <div class="sub">为两名学生准备本学期书本和文具。</div>
+            <div class="sub">2026-09-01</div>
+            <div class="ops"><button class="btn">编辑</button><button class="btn">标记完成</button><button class="btn">标记关闭</button></div>
+            <div class="stats">
+              <div><span class="sub">善款</span><b>¥12,800.00</b></div>
+              <div><span class="sub">开销</span><b>¥1,000.00</b></div>
+              <div><span class="sub">结余</span><b>¥11,800.00</b></div>
+            </div>
+            <div class="section"><span>受益人</span><span class="link">追加受益人</span></div>
+            <table>
+              <thead><tr><th>姓名</th><th>唯一 ID</th><th>备注</th><th></th></tr></thead>
+              <tbody><tr><td>周宁</td><td>110***1234</td><td>助学</td><td><button class="btn">移除</button></td></tr></tbody>
+            </table>
+            <div class="section"><span>进展</span><span class="link">发布进展</span></div>
+            <div class="progresses">
+              <div class="card">
+                <div class="row"><span>书本已发放</span><span class="date">2026-10-16</span></div>
+                <div class="sub">JZ202610160001</div>
+                <div class="sub">两名学生已领到本学期书本。</div>
+                <div class="ops"><button class="btn">编辑</button><button class="btn">删除</button></div>
+              </div>
+            </div>
+            <div class="section"><span>善款</span><span class="link">绑定善款</span></div>
+            <table>
+              <thead><tr><th>善款编号</th><th>金额</th><th>捐款身份</th><th>日期</th><th>平台</th><th>订单编号</th><th></th></tr></thead>
+              <tbody><tr><td>SK202610020001</td><td class="money">¥200.00</td><td>匿名捐款人</td><td>2026-10-02</td><td>微信支付</td><td>4200…0001</td><td><button class="btn">打开身份</button> <button class="btn">作废</button> <button class="btn">解除绑定</button></td></tr></tbody>
+            </table>
+            <div class="section"><span>开销</span><span class="link">登记开销</span></div>
+            <table>
+              <thead><tr><th>开销编号</th><th>日期</th><th>类别</th><th>金额</th><th>说明</th><th></th></tr></thead>
+              <tbody><tr><td>KX202610150001</td><td>2026-10-15</td><td>物资采购</td><td class="money">¥820.00</td><td>书本与文具</td><td><button class="btn">编辑</button> <button class="btn">删除</button></td></tr></tbody>
+            </table>
+          </div>
+          </div>
+        </div>
+        <figcaption>项目详情</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span>项目</span><span class="on">善款</span><span>受益人</span><span>捐款身份</span><span>导入文档</span><span>作废善款</span><span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="bar"><button class="btn">新建善款</button><button class="btn">批量导入</button><button class="btn gold">批量作废</button></div>
+            <div class="pair">
+              <input class="search" placeholder="订单编号" />
+              <input class="search" placeholder="捐款身份平台 ID" />
+              <input class="search" placeholder="姓名或手机号" />
+            </div>
+            <div class="filters"><span class="chip on">全部</span><span class="chip">已安排</span><span class="chip">尚未安排</span><span class="chip">更多条件</span></div>
+            <div class="querybar"><button class="btn">清除</button><button class="btn gold">查询</button></div>
+            <table>
+              <thead><tr><th>善款编号</th><th>金额</th><th>捐款身份姓名</th><th>日期</th><th>项目</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>SK202610020001</td><td class="money">¥200.00</td><td>匿名捐款人</td><td>2026-10-02</td><td>助学书本</td><td><button class="btn">展开</button> <button class="btn">打开身份</button> <button class="btn">作废</button></td></tr>
+                <tr><td>SK202609200008</td><td class="money">¥100.00</td><td>李明</td><td>2026-09-20</td><td>—</td><td><button class="btn">展开</button> <button class="btn">打开身份</button> <button class="btn">作废</button></td></tr>
+              </tbody>
+            </table>
+            <div class="pager">共 28 条 · 10条/页 · 上一页 · <b>1</b> · 2 · 3 · 下一页 · 前往</div>
+          </div>
+          </div>
+        </div>
+        <figcaption>善款列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span>项目</span><span>善款</span><span>受益人</span><span class="on">捐款身份</span><span>导入文档</span><span>作废善款</span><span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="bar"><button class="btn gold">创建捐款身份</button></div>
+            <div class="pair">
+              <input class="search" placeholder="平台" />
+              <input class="search" placeholder="平台用户 ID" />
+              <input class="search" placeholder="手机号" />
+            </div>
+            <div class="querybar"><button class="btn">清除</button><button class="btn gold">查询</button></div>
+            <table>
+              <thead><tr><th>平台</th><th>平台用户 ID</th><th>展示名</th><th>匿名</th><th>手机号</th><th>用户已修改</th><th>善款</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>微信支付</td><td>oAbc123</td><td>—</td><td>是</td><td>139***0000</td><td>否</td><td>3</td><td><button class="btn gold">打开</button></td></tr>
+              </tbody>
+            </table>
+            <div class="pager">共 1 条 · 10条/页 · 上一页 · <b>1</b> · 下一页 · 前往</div>
+          </div>
+          </div>
+        </div>
+        <figcaption>捐款身份列表</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span>项目</span><span>善款</span><span>受益人</span><span>捐款身份</span><span>导入文档</span><span class="on">作废善款</span><span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="pair">
+              <input class="search" placeholder="订单编号" />
+              <input class="search" placeholder="平台用户 ID" />
+              <input class="search" placeholder="姓名或手机号" />
+            </div>
+            <div class="filters"><span class="chip">更多条件</span></div>
+            <div class="querybar"><button class="btn">清除</button><button class="btn gold">查询</button></div>
+            <table>
+              <thead><tr><th>善款编号</th><th>金额</th><th>捐款身份姓名</th><th>日期</th><th>作废时间</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>SK202610110027</td><td class="money">¥50.00</td><td>匿名捐款人</td><td>2026-10-03</td><td>2026-10-11 11:40</td><td><button class="btn">展开</button> <button class="btn">打开身份</button></td></tr>
+              </tbody>
+            </table>
+            <div class="sub" style="margin-top:8px">备注里写着作废原因。原备注留在前面。</div>
+          </div>
+          </div>
+        </div>
+        <figcaption>作废善款</figcaption>
+      </figure>
+
+      <figure>
+        <div class="desk shell">
+          <div class="desk-row">
+          <aside class="side">
+            <span>项目</span><span>善款</span><span>受益人</span><span>捐款身份</span><span class="on">导入文档</span><span>作废善款</span><span>管理员</span>
+          </aside>
+          <div class="main">
+            <div class="section">导入成功</div>
+            <table>
+              <thead><tr><th>文件名</th><th>时间</th><th>行数</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>善款导入-20261008.xlsx</td><td>2026-10-08 16:02</td><td>15</td><td><button class="btn gold">下载</button></td></tr>
+              </tbody>
+            </table>
+            <div class="section">作废成功</div>
+            <table>
+              <thead><tr><th>文件名</th><th>时间</th><th>行数</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>作废-20261011.xlsx</td><td>2026-10-11 11:42</td><td>2</td><td><button class="btn gold">下载</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          </div>
+        </div>
+        <figcaption>导入文档</figcaption>
+      </figure>
+    </div>
+  </main>
+  <script>
+    document.querySelectorAll(".query-fold").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dock = btn.closest(".query-dock");
+        const open = dock.classList.toggle("open");
+        btn.textContent = open ? "收起查询" : "展开查询";
+      });
+    });
+  </script>
+</body>
+</html>

@@ -26,13 +26,16 @@ import {
 
 type Kids = Parameters<typeof Stack>[0]["children"];
 type Persona = "guest" | "member" | "admin";
-type Tab = "项目" | "善款" | "我的";
+type Tab = "项目" | "商店" | "善款" | "我的";
 type GiftFilter = "全部" | "已安排" | "尚未安排";
 type ProjectFilter = "全部" | "进行中" | "已完成" | "已关闭" | "超支";
 type ScreenId =
   | "u-projects"
   | "u-project"
   | "u-gifts"
+  | "u-store"
+  | "u-goods"
+  | "u-pay"
   | "u-login"
   | "u-reset"
   | "u-mine"
@@ -60,6 +63,7 @@ type ScreenId =
   | "a-progress"
   | "a-progress-edit"
   | "a-people"
+  | "a-goods"
   | "a-person-new"
   | "a-person"
   | "a-files"
@@ -81,7 +85,6 @@ type Project = {
 
 type Gift = {
   id: string;
-  no: string;
   order: string;
   platform: "微信支付" | "支付宝";
   pid: string;
@@ -93,8 +96,6 @@ type Gift = {
   amount: number;
   date: string;
   projectId: string;
-  remark: string;
-  userEdited: boolean;
   editedAt: string;
 };
 
@@ -106,6 +107,18 @@ type Person = {
   note: string;
   updated: string;
   projects: string[];
+  phone?: string;
+  phoneMask?: string;
+};
+
+type EntrySeed = {
+  platform: "微信支付" | "支付宝" | "线下公益";
+  pid: string;
+  phone: string;
+  mask: string;
+  display: string;
+  anon: boolean;
+  bio: string;
 };
 
 type Ctx = {
@@ -155,6 +168,8 @@ type Ctx = {
   setPasswordHint: (phone: string, hint: string) => void;
   adminWide: boolean;
   setAdminWide: (wide: boolean) => void;
+  entrySeed: EntrySeed | null;
+  openEntry: (seed: EntrySeed, notice?: string) => void;
 };
 
 const PROJECTS: Project[] = [
@@ -199,7 +214,6 @@ const PROJECTS: Project[] = [
 const GIFTS: Gift[] = [
   {
     id: "sk3",
-    no: "SK202610100003",
     order: "4200001100202610100003",
     platform: "微信支付",
     pid: "oXyz789",
@@ -211,13 +225,10 @@ const GIFTS: Gift[] = [
     amount: 80,
     date: "2026-10-10",
     projectId: "",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk2",
-    no: "SK202610020001",
     order: "2026100222001400000001",
     platform: "支付宝",
     pid: "2088xxxx",
@@ -229,13 +240,10 @@ const GIFTS: Gift[] = [
     amount: 500.5,
     date: "2026-10-02",
     projectId: "xm1",
-    remark: "单笔录入",
-    userEdited: true,
     editedAt: "2026-10-12 14:20",
   },
   {
     id: "sk1",
-    no: "SK202610010002",
     order: "4200001100202610010002",
     platform: "微信支付",
     pid: "oAbc123",
@@ -247,13 +255,10 @@ const GIFTS: Gift[] = [
     amount: 200,
     date: "2026-10-01",
     projectId: "xm1",
-    remark: "来自公众号转发",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk4",
-    no: "SK202609200004",
     order: "2026092022001400000004",
     platform: "支付宝",
     pid: "2088yyyy",
@@ -265,13 +270,10 @@ const GIFTS: Gift[] = [
     amount: 200,
     date: "2026-09-20",
     projectId: "xm2",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk6",
-    no: "SK202610110006",
     order: "2026101122001400000006",
     platform: "支付宝",
     pid: "2088zzzz",
@@ -283,13 +285,10 @@ const GIFTS: Gift[] = [
     amount: 40,
     date: "2026-10-11",
     projectId: "",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk7",
-    no: "SK202609280007",
     order: "4200001100202609280007",
     platform: "微信支付",
     pid: "oFold001",
@@ -301,13 +300,10 @@ const GIFTS: Gift[] = [
     amount: 30,
     date: "2026-09-28",
     projectId: "xm1",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk8",
-    no: "SK202609250008",
     order: "2026092522001400000008",
     platform: "支付宝",
     pid: "2088fold2",
@@ -319,13 +315,10 @@ const GIFTS: Gift[] = [
     amount: 20,
     date: "2026-09-25",
     projectId: "xm1",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk9",
-    no: "SK202609220009",
     order: "4200001100202609220009",
     platform: "微信支付",
     pid: "oFold003",
@@ -337,13 +330,10 @@ const GIFTS: Gift[] = [
     amount: 15,
     date: "2026-09-22",
     projectId: "xm1",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk10",
-    no: "SK202609180010",
     order: "2026091822001400000010",
     platform: "支付宝",
     pid: "2088fold4",
@@ -355,30 +345,27 @@ const GIFTS: Gift[] = [
     amount: 10,
     date: "2026-09-18",
     projectId: "xm1",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   },
   ...([
-    ["sk11", "SK202609170011", "4200001100202609170011", "微信支付", "oPage011", 12, "2026-09-17"],
-    ["sk12", "SK202609160012", "2026091622001400000012", "支付宝", "2088page12", 18, "2026-09-16"],
-    ["sk13", "SK202609150013", "4200001100202609150013", "微信支付", "oPage013", 26, "2026-09-15"],
-    ["sk14", "SK202609140014", "2026091422001400000014", "支付宝", "2088page14", 33, "2026-09-14"],
-    ["sk15", "SK202609130015", "4200001100202609130015", "微信支付", "oPage015", 41, "2026-09-13"],
-    ["sk16", "SK202609120016", "2026091222001400000016", "支付宝", "2088page16", 15, "2026-09-12"],
-    ["sk17", "SK202609110017", "4200001100202609110017", "微信支付", "oPage017", 22, "2026-09-11"],
-    ["sk18", "SK202609100018", "2026091022001400000018", "支付宝", "2088page18", 37, "2026-09-10"],
-    ["sk19", "SK202609090019", "4200001100202609090019", "微信支付", "oPage019", 19, "2026-09-09"],
-    ["sk20", "SK202609080020", "2026090822001400000020", "支付宝", "2088page20", 28, "2026-09-08"],
-    ["sk21", "SK202609070021", "4200001100202609070021", "微信支付", "oPage021", 16, "2026-09-07"],
-    ["sk22", "SK202609060022", "2026090622001400000022", "支付宝", "2088page22", 45, "2026-09-06"],
-    ["sk23", "SK202609050023", "4200001100202609050023", "微信支付", "oPage023", 31, "2026-09-05"],
-    ["sk24", "SK202609040024", "2026090422001400000024", "支付宝", "2088page24", 24, "2026-09-04"],
-    ["sk25", "SK202609030025", "4200001100202609030025", "微信支付", "oPage025", 13, "2026-09-03"],
-    ["sk26", "SK202609020026", "2026090222001400000026", "支付宝", "2088page26", 39, "2026-09-02"],
-  ] as const).map(([id, no, order, platform, pid, amount, date]) => ({
+    ["sk11", "4200001100202609170011", "微信支付", "oPage011", 12, "2026-09-17"],
+    ["sk12", "2026091622001400000012", "支付宝", "2088page12", 18, "2026-09-16"],
+    ["sk13", "4200001100202609150013", "微信支付", "oPage013", 26, "2026-09-15"],
+    ["sk14", "2026091422001400000014", "支付宝", "2088page14", 33, "2026-09-14"],
+    ["sk15", "4200001100202609130015", "微信支付", "oPage015", 41, "2026-09-13"],
+    ["sk16", "2026091222001400000016", "支付宝", "2088page16", 15, "2026-09-12"],
+    ["sk17", "4200001100202609110017", "微信支付", "oPage017", 22, "2026-09-11"],
+    ["sk18", "2026091022001400000018", "支付宝", "2088page18", 37, "2026-09-10"],
+    ["sk19", "4200001100202609090019", "微信支付", "oPage019", 19, "2026-09-09"],
+    ["sk20", "2026090822001400000020", "支付宝", "2088page20", 28, "2026-09-08"],
+    ["sk21", "4200001100202609070021", "微信支付", "oPage021", 16, "2026-09-07"],
+    ["sk22", "2026090622001400000022", "支付宝", "2088page22", 45, "2026-09-06"],
+    ["sk23", "4200001100202609050023", "微信支付", "oPage023", 31, "2026-09-05"],
+    ["sk24", "2026090422001400000024", "支付宝", "2088page24", 24, "2026-09-04"],
+    ["sk25", "4200001100202609030025", "微信支付", "oPage025", 13, "2026-09-03"],
+    ["sk26", "2026090222001400000026", "支付宝", "2088page26", 39, "2026-09-02"],
+  ] as const).map(([id, order, platform, pid, amount, date]) => ({
     id,
-    no,
     order,
     platform,
     pid,
@@ -390,13 +377,10 @@ const GIFTS: Gift[] = [
     amount,
     date,
     projectId: "",
-    remark: "",
-    userEdited: false,
     editedAt: "",
   })),
   {
     id: "sk27",
-    no: "SK202610030027",
     order: "4200001100202610030027",
     platform: "微信支付",
     pid: "oAbc123",
@@ -408,13 +392,10 @@ const GIFTS: Gift[] = [
     amount: 60,
     date: "2026-10-03",
     projectId: "xm1",
-    remark: "渠道重复",
-    userEdited: false,
     editedAt: "",
   },
   {
     id: "sk28",
-    no: "SK202610040028",
     order: "2026100422001400000028",
     platform: "支付宝",
     pid: "2088xxxx",
@@ -426,14 +407,12 @@ const GIFTS: Gift[] = [
     amount: 120,
     date: "2026-10-04",
     projectId: "",
-    remark: "",
-    userEdited: true,
     editedAt: "2026-10-12 14:20",
   },
 ];
 
 const PEOPLE: Person[] = [
-  { id: "p1", name: "李明", idNo: "110101200801011234", mask: "110****1234", note: "高二，交通补助", updated: "2026-10-20", projects: ["xm1"] },
+  { id: "p1", name: "李明", idNo: "110101200801011234", mask: "110****1234", note: "高二，交通补助", updated: "2026-10-20", projects: ["xm1"], phone: "13900000000", phoneMask: "139****0000" },
   { id: "p2", name: "王芳", idNo: "320102200901015678", mask: "320****5678", note: "初三，书本", updated: "2026-10-19", projects: ["xm1"] },
   { id: "p5", name: "陈静", idNo: "330106201203034567", mask: "330****4567", note: "课后辅导", updated: "2026-10-18", projects: [] },
   { id: "p6", name: "刘洋", idNo: "310101199901012222", mask: "310****2222", note: "助学", updated: "2026-10-17", projects: [] },
@@ -475,12 +454,14 @@ const UPDATES = [
 const USER_PAGES: { id: ScreenId; label: string; section: string }[] = [
   { id: "u-projects", label: "项目列表", section: "4.1" },
   { id: "u-project", label: "项目详情", section: "4.2" },
-  { id: "u-gifts", label: "善款捐赠明细", section: "4.4" },
-  { id: "u-login", label: "我的 · 登录", section: "4.5" },
-  { id: "u-reset", label: "我的 · 重置密码", section: "5.1" },
+  { id: "u-store", label: "商店", section: "4.7" },
+  { id: "u-goods", label: "商品详情", section: "4.7" },
+  { id: "u-pay", label: "确认购买", section: "4.7" },
+  { id: "u-gifts", label: "善款列表", section: "4.4" },
+  { id: "u-login", label: "我的 · 微信登录", section: "4.5" },
   { id: "u-mine", label: "我的 · 已登录", section: "5.2" },
-  { id: "u-records", label: "捐款列表", section: "5.4" },
-  { id: "u-edit", label: "修改身份", section: "5.6" },
+  { id: "u-records", label: "我的消费记录", section: "5.4" },
+  { id: "u-edit", label: "修改捐赠资料", section: "5.6" },
 ];
 
 const ADMIN_PAGES: { id: ScreenId; label: string; section: string }[] = [
@@ -488,29 +469,22 @@ const ADMIN_PAGES: { id: ScreenId; label: string; section: string }[] = [
   { id: "a-project-new", label: "新建项目", section: "3.12" },
   { id: "a-project", label: "项目详情", section: "3.13" },
   { id: "a-project-edit", label: "编辑项目", section: "3.14" },
-  { id: "a-add-person", label: "追加受益人", section: "3.15" },
-  { id: "a-expense", label: "登记开销", section: "3.16" },
-  { id: "a-expense-edit", label: "编辑开销", section: "3.16" },
-  { id: "a-progress", label: "发布进展", section: "3.17" },
-  { id: "a-pick-gift", label: "选择尚未安排的善款", section: "3.10" },
+  { id: "a-add-person", label: "追加项目受益人", section: "3.15" },
+  { id: "a-expense", label: "登记项目开销", section: "3.16" },
+  { id: "a-expense-edit", label: "编辑项目开销", section: "3.16" },
+  { id: "a-progress", label: "发布项目进展", section: "3.17" },
+  { id: "a-pick-gift", label: "绑定项目善款", section: "3.10" },
   { id: "a-gifts", label: "善款列表", section: "3.3" },
-  { id: "a-entry", label: "单笔录入", section: "3.4" },
-  { id: "a-import", label: "批量导入", section: "3.5" },
-  { id: "a-void", label: "作废善款", section: "3.8" },
-  { id: "a-void-batch", label: "批量作废", section: "3.8" },
-  { id: "a-identities", label: "捐款身份", section: "3.2" },
-  { id: "a-identity-new", label: "创建捐款身份", section: "3.2" },
-  { id: "a-identity", label: "身份详情", section: "3.9" },
-  { id: "a-identity-edit", label: "更正展示信息", section: "3.9" },
+  { id: "a-goods", label: "商品", section: "3.2" },
+  { id: "a-void", label: "作废单笔善款", section: "3.8" },
   { id: "a-people", label: "受益人列表", section: "3.18" },
   { id: "a-person-new", label: "新建受益人", section: "3.18" },
   { id: "a-person", label: "受益人详情", section: "3.19" },
-  { id: "a-files", label: "导入文档", section: "3.22" },
-  { id: "a-voided", label: "作废善款", section: "3.23" },
-  { id: "a-admins", label: "管理员名单", section: "3.20" },
+  { id: "a-voided", label: "作废善款列表", section: "3.23" },
+  { id: "a-admins", label: "账号列表", section: "3.20" },
 ];
 
-type BatchFile = { id: string; name: string; at: string; rows: number };
+type BatchFile = { id: string; name: string; at: string; rows: number; kind: "善款导入" | "善款作废" };
 type Voided = { id: string; at: string; reason: string };
 
 const VOIDED_SEED: Voided[] = [
@@ -518,12 +492,9 @@ const VOIDED_SEED: Voided[] = [
   { id: "sk27", at: "2026-10-11 11:40", reason: "重复录入" },
 ];
 
-function voidedRemark(remark: string, reason: string): string {
-  const note = remark.trim();
+function voidedRemark(reason: string): string {
   const why = reason.trim();
-  if (!why) return note || "无";
-  if (!note) return `作废原因：${why}`;
-  return `${note}。作废原因：${why}`;
+  return why ? `作废原因：${why}` : "无";
 }
 
 function voidStamp(at?: string): string {
@@ -533,14 +504,35 @@ function voidStamp(at?: string): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
-const IMPORT_FILE_SEED: BatchFile[] = [
+const IMPORT_FILE_SEED: BatchFile[] = ([
   { id: "imp1", name: "善款导入-20261012.xlsx", at: "2026-10-12 09:18", rows: 2 },
   { id: "imp2", name: "善款导入-20261008.xlsx", at: "2026-10-08 16:02", rows: 15 },
-];
+  { id: "imp3", name: "善款导入-20261006.xlsx", at: "2026-10-06 10:24", rows: 8 },
+  { id: "imp4", name: "善款导入-20261003.xlsx", at: "2026-10-03 15:41", rows: 21 },
+  { id: "imp5", name: "善款导入-20260928.xlsx", at: "2026-09-28 09:05", rows: 6 },
+  { id: "imp6", name: "善款导入-20260924.xlsx", at: "2026-09-24 11:33", rows: 12 },
+  { id: "imp7", name: "善款导入-20260920.xlsx", at: "2026-09-20 14:16", rows: 4 },
+  { id: "imp8", name: "善款导入-20260916.xlsx", at: "2026-09-16 08:47", rows: 18 },
+  { id: "imp9", name: "善款导入-20260912.xlsx", at: "2026-09-12 17:09", rows: 9 },
+  { id: "imp10", name: "善款导入-20260908.xlsx", at: "2026-09-08 13:22", rows: 11 },
+  { id: "imp11", name: "善款导入-20260904.xlsx", at: "2026-09-04 10:58", rows: 7 },
+  { id: "imp12", name: "善款导入-20260830.xlsx", at: "2026-08-30 16:30", rows: 3 },
+] as { id: string; name: string; at: string; rows: number }[]).map((file) => ({ ...file, kind: "善款导入" as const }));
 
-const VOID_FILE_SEED: BatchFile[] = [
+const VOID_FILE_SEED: BatchFile[] = ([
   { id: "void1", name: "善款作废-20261011.xlsx", at: "2026-10-11 11:40", rows: 2 },
-];
+  { id: "void2", name: "善款作废-20261007.xlsx", at: "2026-10-07 09:12", rows: 1 },
+  { id: "void3", name: "善款作废-20261002.xlsx", at: "2026-10-02 15:26", rows: 4 },
+  { id: "void4", name: "善款作废-20260927.xlsx", at: "2026-09-27 11:03", rows: 2 },
+  { id: "void5", name: "善款作废-20260922.xlsx", at: "2026-09-22 08:44", rows: 6 },
+  { id: "void6", name: "善款作废-20260918.xlsx", at: "2026-09-18 14:51", rows: 1 },
+  { id: "void7", name: "善款作废-20260914.xlsx", at: "2026-09-14 10:17", rows: 3 },
+  { id: "void8", name: "善款作废-20260909.xlsx", at: "2026-09-09 16:38", rows: 2 },
+  { id: "void9", name: "善款作废-20260905.xlsx", at: "2026-09-05 09:29", rows: 5 },
+  { id: "void10", name: "善款作废-20260831.xlsx", at: "2026-08-31 13:06", rows: 1 },
+  { id: "void11", name: "善款作废-20260826.xlsx", at: "2026-08-26 11:45", rows: 2 },
+  { id: "void12", name: "善款作废-20260821.xlsx", at: "2026-08-21 15:14", rows: 3 },
+] as { id: string; name: string; at: string; rows: number }[]).map((file) => ({ ...file, kind: "善款作废" as const }));
 
 function yuan(n: number): string {
   return `¥${n.toFixed(2)}`;
@@ -566,10 +558,16 @@ function personById(id: string): Person {
   return PEOPLE.find((p) => p.id === id) ?? PEOPLE[0];
 }
 
-function publicName(g: Gift): string {
-  if (g.anon) return "匿名捐款人";
-  if (g.display) return g.display;
-  return `${g.platform}捐款人`;
+function productName(g: Gift): string {
+  if (g.amount >= 200) return "助学书本包";
+  if (g.platform === "支付宝") return "义诊支持";
+  return "文具小包";
+}
+
+function publicName(g: Gift, _forAdmin = false): string {
+  if (g.anon) return "匿名捐赠人";
+  if (g.display.trim()) return g.display.trim();
+  return "捐赠人";
 }
 
 function balanceOf(p: Project): number {
@@ -580,16 +578,16 @@ function isOver(p: Project): boolean {
   return balanceOf(p) < 0;
 }
 
-function AmountLine(props: { project: Project }) {
+function AmountLine(props: { project: Project; hideBalance?: boolean; incomeLabel?: string }) {
   const theme = useHostTheme();
   const over = isOver(props.project);
   const cells: { label: string; value: string; danger?: boolean }[] = [
-    { label: "善款合计", value: yuan(props.project.income) },
-    { label: "开销合计", value: yuan(props.project.expense) },
-    { label: "结余", value: yuan(balanceOf(props.project)), danger: over },
+    { label: props.incomeLabel ?? "已分配善款", value: yuan(props.project.income) },
+    { label: "项目支出", value: yuan(props.project.expense) },
   ];
+  if (!props.hideBalance) cells.push({ label: "结余", value: yuan(balanceOf(props.project)), danger: over });
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))`, gap: 8, width: "100%", minWidth: 0 }}>
       {cells.map((cell) => (
         <div key={cell.label} style={{ minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 600, lineHeight: "20px", whiteSpace: "nowrap", color: cell.danger ? theme.accent.primary : theme.text.primary }}>{cell.value}</div>
@@ -621,6 +619,7 @@ function seesProject(ctx: Ctx, p: Project): boolean {
 
 function tabOf(screen: ScreenId): Tab {
   if (screen === "u-projects" || screen === "u-project") return "项目";
+  if (screen === "u-store" || screen === "u-goods" || screen === "u-pay") return "商店";
   if (screen === "u-gifts") return "善款";
   return "我的";
 }
@@ -634,20 +633,26 @@ function pageMeta(screen: ScreenId): { label: string; section: string } {
   return hit ?? { label: "微光", section: "" };
 }
 
+type PayPlatform = "微信支付" | "支付宝" | "线下公益";
+
 type Identity = {
   id: string;
-  platform: "微信支付" | "支付宝";
+  no: string;
+  platform: PayPlatform;
   pid: string;
   phone: string;
   mask: string;
   display: string;
   anon: boolean;
   bio: string;
-  userEdited: boolean;
   editedAt: string;
 };
 
-const EXTRA_IDENTITIES: Identity[] = [
+function donorNo(seq: number): string {
+  return `JKR20261013${String(seq).padStart(4, "0")}`;
+}
+
+const EXTRA_IDENTITIES: Omit<Identity, "no">[] = [
   {
     id: "id0",
     platform: "微信支付",
@@ -657,7 +662,6 @@ const EXTRA_IDENTITIES: Identity[] = [
     display: "",
     anon: true,
     bio: "",
-    userEdited: false,
     editedAt: "",
   },
 ];
@@ -667,7 +671,7 @@ function identityIdOf(g: { platform: string; pid: string }): string {
 }
 
 function allIdentities(): Identity[] {
-  const list: Identity[] = [...EXTRA_IDENTITIES];
+  const list: Omit<Identity, "no">[] = [...EXTRA_IDENTITIES];
   const seen = new Set(list.map((item) => item.id));
   for (const g of GIFTS) {
     const id = identityIdOf(g);
@@ -682,18 +686,17 @@ function allIdentities(): Identity[] {
       display: g.display,
       anon: g.anon,
       bio: g.bio,
-      userEdited: g.userEdited,
       editedAt: g.editedAt,
     });
   }
-  return list;
+  return list.map((item, index) => ({ ...item, no: donorNo(index + 1) }));
 }
 
 function identityById(id: string, edits: Record<string, { anon: boolean; display: string; bio: string }> = {}): Identity {
   const item = allIdentities().find((row) => row.id === id) ?? allIdentities()[0];
   const edit = edits[item.id];
   if (!edit) return item;
-  return { ...item, anon: edit.anon, display: edit.display, bio: edit.bio, userEdited: false, editedAt: "" };
+  return { ...item, anon: edit.anon, display: edit.display, bio: edit.bio, editedAt: "" };
 }
 
 function giftsOf(identity: Identity): Gift[] {
@@ -706,10 +709,17 @@ function identityLabel(item: Identity): string {
   return `${item.platform}捐款人`;
 }
 
-function Field(props: { label: string; hint?: string; children: Kids }) {
+function Field(props: { label: string; hint?: string; labelAction?: Kids; children: Kids }) {
   return (
     <Stack gap={4}>
-      <Text size="small" weight="semibold">{props.label}</Text>
+      {props.labelAction ? (
+        <Row gap={8} align="center">
+          <Text as="span" size="small" weight="semibold" style={{ whiteSpace: "nowrap" }}>{props.label}</Text>
+          {props.labelAction}
+        </Row>
+      ) : (
+        <Text size="small" weight="semibold">{props.label}</Text>
+      )}
       {props.children}
       {props.hint ? <Text size="small" tone="tertiary">{props.hint}</Text> : null}
     </Stack>
@@ -810,12 +820,13 @@ function queryActive(fields: QueryField[], values: Record<string, string>): bool
   });
 }
 
-function mobileValues(fields: QueryField[], values: Record<string, string>): Record<string, string> {
+function mobileValues(fields: QueryField[], values: Record<string, string>, keepFold = false): Record<string, string> {
   const named = fields.some((field) => field.kind === "name" || field.kind === "category");
   const next: Record<string, string> = {};
   for (const field of fields) {
-    const keep = named ? field.kind === "name" || field.kind === "category" : field.kind === "key";
-    next[field.id] = keep ? (values[field.id] ?? fieldBlank(field)) : fieldBlank(field);
+    const shown = named ? field.kind === "name" || field.kind === "category" : field.kind === "key";
+    const folded = keepFold && (field.kind === "time" || field.kind === "other");
+    next[field.id] = shown || folded ? (values[field.id] ?? fieldBlank(field)) : fieldBlank(field);
   }
   return next;
 }
@@ -853,7 +864,7 @@ function QueryControl(props: { field: QueryField; value: string; onChange: (valu
   );
 }
 
-function QueryForm(props: { wide: boolean; fields: QueryField[]; onApply: (values: Record<string, string>) => void; showFold?: boolean }) {
+function QueryForm(props: { wide: boolean; fields: QueryField[]; onApply: (values: Record<string, string>) => void; showFold?: boolean; syncFold?: boolean; openFold?: boolean }) {
   const [draft, setDraft] = useState<Record<string, string>>(() => blankQuery(props.fields));
   const draftRef = useRef(draft);
   const fieldsRef = useRef(props.fields);
@@ -866,16 +877,18 @@ function QueryForm(props: { wide: boolean; fields: QueryField[]; onApply: (value
     if (wideRef.current === props.wide) return;
     wideRef.current = props.wide;
     if (props.wide || props.showFold) return;
-    const next = mobileValues(fieldsRef.current, draftRef.current);
+    const next = mobileValues(fieldsRef.current, draftRef.current, props.syncFold);
     setDraft(next);
     applyRef.current(next);
-  }, [props.wide, props.showFold]);
+  }, [props.wide, props.showFold, props.syncFold]);
   const named = props.fields.some((field) => field.kind === "name" || field.kind === "category");
   const shown = props.fields.filter((field) => {
     if (props.wide || props.showFold) return field.kind === "key" || field.kind === "name" || field.kind === "category";
     return named ? field.kind === "name" || field.kind === "category" : field.kind === "key";
   });
   const folded = props.fields.filter((field) => field.kind === "time" || field.kind === "other");
+  const inlineFold = Boolean(props.wide && props.openFold);
+  const visible = inlineFold ? [...shown, ...folded] : shown;
   const write = (id: string, value: string) => {
     const next = { ...draft, [id]: value };
     setDraft(next);
@@ -886,8 +899,8 @@ function QueryForm(props: { wide: boolean; fields: QueryField[]; onApply: (value
   );
   return (
     <Stack gap={8}>
-      {shown.length > 0 ? <Grid columns={props.wide ? 2 : 1} gap={8}>{shown.map(control)}</Grid> : null}
-      {(props.wide || props.showFold) && folded.length > 0 ? (
+      {visible.length > 0 ? <Grid columns={props.wide ? 2 : 1} gap={8}>{visible.map(control)}</Grid> : null}
+      {!inlineFold && (props.wide || props.showFold || props.syncFold) && folded.length > 0 ? (
         <CollapsibleSection title="更多条件">
           <Grid columns={props.wide ? 2 : 1} gap={8}>{folded.map(control)}</Grid>
         </CollapsibleSection>
@@ -906,7 +919,40 @@ function QueryForm(props: { wide: boolean; fields: QueryField[]; onApply: (value
   );
 }
 
-function Pager(props: { page: number; total: number; onPage: (page: number) => void; infinite?: boolean; hideTotal?: boolean; pageSize?: number; onPageSize?: (size: number) => void }) {
+function QueryDock(props: { open: boolean; onToggle: () => void; children: Kids; action?: Kids }) {
+  const theme = useHostTheme();
+  return (
+    <div style={{ flex: "none", paddingTop: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: props.open ? 8 : 0 }}>
+        <div style={{ flex: 1, minWidth: 0 }} />
+        <button
+          type="button"
+          onClick={props.onToggle}
+          style={{
+            flex: "0 0 auto",
+            margin: 0,
+            padding: "8px 0",
+            border: "none",
+            background: "transparent",
+            cursor: "pointer",
+            textAlign: "center",
+            color: theme.text.link,
+            font: "inherit",
+            fontSize: 13,
+          }}
+        >
+          {props.open ? "收起查询" : "展开查询"}
+        </button>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "flex-end" }}>
+          {props.action}
+        </div>
+      </div>
+      {props.open ? props.children : null}
+    </div>
+  );
+}
+
+function Pager(props: { page: number; total: number; onPage: (page: number) => void; infinite?: boolean; pageSize?: number; onPageSize?: (size: number) => void }) {
   const theme = useHostTheme();
   const pageSize = normalizePageSize(props.pageSize ?? PAGE_SIZE);
   const pages = Math.max(1, Math.ceil(props.total / pageSize));
@@ -954,15 +1000,12 @@ function Pager(props: { page: number; total: number; onPage: (page: number) => v
     setJump(String(Math.min(next, pages)));
   };
   if (props.infinite) {
-    if (!more && props.hideTotal) return null;
+    if (!more) return null;
     return (
       <Stack gap={8}>
-        {more ? (
-          <div ref={sentinel}>
-            <Text size="small" tone="tertiary">正在加载</Text>
-          </div>
-        ) : null}
-        {props.hideTotal ? null : <Text size="small" tone="tertiary">共 {props.total} 条</Text>}
+        <div ref={sentinel}>
+          <Text size="small" tone="tertiary">正在加载</Text>
+        </div>
       </Stack>
     );
   }
@@ -1063,19 +1106,30 @@ function SectionList<T>(props: {
   empty: string;
   idleEmpty?: string;
   infinite?: boolean;
+  syncFold?: boolean;
+  openFold?: boolean;
+  dockQuery?: boolean;
+  search?: boolean;
+  extra?: Kids;
   columns?: { headers: string[]; align?: Array<"left" | "right" | "center" | undefined>; cells: (row: T) => Kids[] };
   render: (row: T) => Kids;
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => blankQuery(props.fields));
+  const [queryOpen, setQueryOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
   const filtered = props.rows.filter((row) => props.match(row, values));
   const view = takePage(filtered, page, props.infinite, pageSize);
   const blank = queryActive(props.fields, values) ? props.empty : (props.rows.length === 0 ? (props.idleEmpty ?? props.empty) : props.empty);
+  const form = <QueryForm wide={Boolean(props.wide)} syncFold={props.syncFold} openFold={props.openFold} fields={props.fields} onApply={(next) => { setValues(next); setPage(1); }} />;
+  const query = props.search === false ? null : (props.dockQuery ? <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>{form}</QueryDock> : form);
   return (
     <Stack gap={8}>
-      <Text weight="semibold">{props.title}</Text>
-      <QueryForm wide={Boolean(props.wide)} fields={props.fields} onApply={(next) => { setValues(next); setPage(1); }} />
+      <Row gap={12} align="center" wrap>
+        <Text weight="semibold">{props.title}</Text>
+        {props.extra}
+      </Row>
+      {query}
       {filtered.length === 0 ? <Text size="small" tone="secondary">{blank}</Text> : null}
       {!props.infinite && props.columns && view.length > 0 ? (
         <Table headers={props.columns.headers} columnAlign={props.columns.align} rows={view.map((row) => props.columns?.cells(row) ?? [])} striped />
@@ -1101,6 +1155,7 @@ function FoldList<T>(props: {
   wide?: boolean;
   fold?: boolean;
   step?: number;
+  stepBack?: boolean;
   action?: Kids;
   columns?: { headers: string[]; align?: Array<"left" | "right" | "center" | undefined>; cells: (row: T) => Kids[] };
   render: (row: T) => Kids;
@@ -1113,7 +1168,9 @@ function FoldList<T>(props: {
   const head = props.rows.slice(0, preview);
   const rest = props.rows.slice(preview);
   const asTable = Boolean(props.wide && props.columns);
-  const heading = props.action ? <SectionTitle title={props.title} action={props.action} /> : <Text weight="semibold">{props.title}</Text>;
+  const heading = props.title
+    ? (props.action ? <SectionTitle title={props.title} action={props.action} /> : <Text weight="semibold">{props.title}</Text>)
+    : null;
   const block = (rows: T[]) => {
     if (asTable && props.columns) {
       return (
@@ -1168,7 +1225,11 @@ function FoldList<T>(props: {
       </button>
     );
     const collapseButton = (
-      <button type="button" onClick={() => setShown(props.step ?? 0)} style={linkStyle}>
+      <button
+        type="button"
+        onClick={() => setShown((value) => (props.stepBack ? Math.max(props.step ?? 0, value - (props.step ?? 0)) : (props.step ?? 0)))}
+        style={linkStyle}
+      >
         {`收起更多${props.title}`}
       </button>
     );
@@ -1204,14 +1265,21 @@ function FoldList<T>(props: {
   );
 }
 
-function RecordCard(props: { name: string; status?: string; statusActive?: boolean; marks?: { label: string; active?: boolean }[]; trail?: string; aside?: Kids; date?: string; children?: Kids; action?: Kids; line?: boolean }) {
+function RecordCard(props: { name: Kids; status?: string; statusActive?: boolean; marks?: { label: string; active?: boolean }[]; trail?: string; aside?: Kids; date?: string; children?: Kids; action?: Kids; line?: boolean; onClick?: () => void }) {
   const theme = useHostTheme();
   return (
-    <div style={{ padding: "8px 0", borderBottom: props.line === false ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
+    <div
+      onClick={props.onClick}
+      style={{
+        padding: "8px 0",
+        borderBottom: props.line === false ? "none" : `1px solid ${theme.stroke.tertiary}`,
+        cursor: props.onClick ? "pointer" : undefined,
+      }}
+    >
       <Stack gap={4}>
         <Row justify="space-between" align="center" gap={8}>
           <Row gap={6} align="center" wrap style={{ flex: 1, minWidth: 0 }}>
-            <Text as="span" weight="semibold">{props.name}</Text>
+            {typeof props.name === "string" ? <Text as="span" weight="semibold">{props.name}</Text> : props.name}
             {props.status ? <Pill size="sm" active={props.statusActive}>{props.status}</Pill> : null}
             {props.marks?.map((mark) => <Pill key={mark.label} size="sm" active={mark.active}>{mark.label}</Pill>)}
             {props.trail ? <Text as="span" size="small" tone="secondary">{props.trail}</Text> : null}
@@ -1222,6 +1290,106 @@ function RecordCard(props: { name: string; status?: string; statusActive?: boole
         {props.children}
         {props.action ? <Row gap={6} justify="end" wrap>{props.action}</Row> : null}
       </Stack>
+    </div>
+  );
+}
+
+function SwipeAction(props: { label?: string; onAction?: () => void; actions?: { label: string; onAction: () => void }[]; children: Kids }) {
+  const theme = useHostTheme();
+  const actions = props.actions ?? (props.label && props.onAction ? [{ label: props.label, onAction: props.onAction }] : []);
+  const actionWidth = 72;
+  const width = actionWidth * Math.max(1, actions.length);
+  const [open, setOpen] = useState(false);
+  const [drag, setDrag] = useState<number | null>(null);
+  const origin = useRef<{ x: number; y: number; locked: boolean } | null>(null);
+  const suppress = useRef(false);
+  const base = open ? -width : 0;
+  const shift = drag ?? base;
+  const finish = (clientX: number) => {
+    const start = origin.current;
+    origin.current = null;
+    if (!start?.locked) {
+      setDrag(null);
+      return;
+    }
+    suppress.current = true;
+    setDrag(null);
+    setOpen(base + (clientX - start.x) < -width / 2);
+  };
+  return (
+    <div style={{ position: "relative", overflow: "hidden" }}>
+      <div style={{ position: "absolute", top: 0, right: 0, bottom: 0, width, display: "flex" }}>
+        {actions.map((action, index) => {
+          const last = index === actions.length - 1;
+          return (
+            <button
+              key={action.label}
+              type="button"
+              onClick={action.onAction}
+              style={{
+                flex: "0 0 auto",
+                width: actionWidth,
+                margin: 0,
+                padding: 0,
+                border: "none",
+                background: last ? theme.accent.primary : theme.fill.tertiary,
+                color: last ? theme.bg.editor : theme.text.primary,
+                cursor: "pointer",
+                font: "inherit",
+                fontSize: 13,
+              }}
+            >
+              {action.label}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        onPointerDown={(event: { clientX: number; clientY: number }) => {
+          origin.current = { x: event.clientX, y: event.clientY, locked: false };
+        }}
+        onPointerMove={(event: { clientX: number; clientY: number; pointerId: number; currentTarget: { setPointerCapture: (id: number) => void } }) => {
+          const start = origin.current;
+          if (!start) return;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          if (!start.locked) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (Math.abs(dy) > Math.abs(dx)) {
+              origin.current = null;
+              return;
+            }
+            start.locked = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+          setDrag(Math.min(0, Math.max(-width, base + dx)));
+        }}
+        onPointerUp={(event: { clientX: number }) => finish(event.clientX)}
+        onPointerCancel={() => {
+          origin.current = null;
+          setDrag(null);
+        }}
+        onClickCapture={(event: { preventDefault: () => void; stopPropagation: () => void }) => {
+          if (suppress.current) {
+            suppress.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
+          if (!open) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+        }}
+        style={{
+          transform: `translateX(${shift}px)`,
+          transition: drag === null ? "transform 160ms ease" : "none",
+          background: theme.bg.editor,
+          touchAction: "pan-y",
+        }}
+      >
+        {props.children}
+      </div>
     </div>
   );
 }
@@ -1386,9 +1554,9 @@ function Notice(props: { text: string }) {
   return <Callout tone="info">{props.text}</Callout>;
 }
 
-function Phone(props: { tab: Tab; onTab: (tab: Tab) => void; children: Kids; dialog?: Kids; stretch?: boolean }) {
+function Phone(props: { tab: Tab; onTab: (tab: Tab) => void; children: Kids; dialog?: Kids; stretch?: boolean; pin?: boolean }) {
   const theme = useHostTheme();
-  const tabs: Tab[] = ["项目", "善款", "我的"];
+  const tabs: Tab[] = ["项目", "商店", "善款", "我的"];
   return (
     <div
       style={{
@@ -1405,15 +1573,12 @@ function Phone(props: { tab: Tab; onTab: (tab: Tab) => void; children: Kids; dia
         minWidth: 0,
       }}
     >
-      <div style={{ padding: "10px 14px", borderBottom: `1px solid ${theme.stroke.tertiary}`, display: "flex", justifyContent: "center" }}>
-        <Text weight="semibold">微光</Text>
-      </div>
       <div
         className="glimmer-fit"
         style={{
           flex: 1,
           overflowX: "hidden",
-          overflowY: "auto",
+          overflowY: props.pin ? "hidden" : "auto",
           padding: "12px 14px",
           display: props.stretch ? "flex" : undefined,
           flexDirection: props.stretch ? "column" : undefined,
@@ -1449,6 +1614,75 @@ function Phone(props: { tab: Tab; onTab: (tab: Tab) => void; children: Kids; dia
   );
 }
 
+function UserFrame(props: { wide: boolean; tab: Tab; onTab: (tab: Tab) => void; children: Kids; dialog?: Kids; stretch?: boolean; pin?: boolean }) {
+  const theme = useHostTheme();
+  if (!props.wide) {
+    return (
+      <Phone tab={props.tab} onTab={props.onTab} dialog={props.dialog} stretch={props.stretch} pin={props.pin}>
+        {props.children}
+      </Phone>
+    );
+  }
+  const tabs: Tab[] = ["项目", "商店", "善款", "我的"];
+  return (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        minHeight: 720,
+        display: "flex",
+        border: `1px solid ${theme.stroke.primary}`,
+        borderRadius: theme.radius.lg,
+        background: theme.bg.editor,
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
+      <div style={{ width: 132, flexShrink: 0, background: theme.bg.chrome, borderRight: `1px solid ${theme.stroke.tertiary}`, padding: 12 }}>
+        <Stack gap={4}>
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => props.onTab(tab)}
+              style={{
+                textAlign: "left",
+                background: props.tab === tab ? theme.fill.tertiary : "transparent",
+                color: props.tab === tab ? theme.text.primary : theme.text.secondary,
+                border: "none",
+                borderLeft: props.tab === tab ? `2px solid ${theme.accent.primary}` : "2px solid transparent",
+                padding: "6px 8px",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              {tab}
+            </button>
+          ))}
+        </Stack>
+      </div>
+      <div
+        className="glimmer-fit"
+        style={{
+          flex: 1,
+          minWidth: 0,
+          maxWidth: "100%",
+          height: 720,
+          overflowX: "hidden",
+          overflowY: "auto",
+          padding: 16,
+          display: props.stretch ? "flex" : undefined,
+          flexDirection: props.stretch ? "column" : undefined,
+        }}
+      >
+        {props.stretch ? props.children : <Stack gap={12}>{props.children}</Stack>}
+      </div>
+      {props.dialog}
+    </div>
+  );
+}
+
 function AdminLine(props: { children: Kids; action?: Kids }) {
   const theme = useHostTheme();
   return (
@@ -1475,21 +1709,17 @@ function AdminFrame(props: { screen: ScreenId; ctx: Ctx; children: Kids; dialog?
     {
       id: "a-gifts",
       label: "善款",
-      on: ["a-gifts", "a-entry", "a-import", "a-correct", "a-void", "a-void-batch"].includes(props.screen),
+      on: ["a-gifts", "a-void"].includes(props.screen),
     },
+    { id: "a-goods", label: "商品", on: props.screen === "a-goods" },
     { id: "a-people", label: "受益人", on: ["a-people", "a-person-new", "a-person"].includes(props.screen) },
-    {
-      id: "a-identities",
-      label: "捐款身份",
-      on: ["a-identities", "a-identity-new", "a-identity", "a-identity-edit"].includes(props.screen),
-    },
-    { id: "a-files", label: "导入文档", on: props.screen === "a-files" },
-    { id: "a-voided", label: "作废善款", on: props.screen === "a-voided" },
-    { id: "a-admins", label: "管理员", on: props.screen === "a-admins" },
+    { id: "a-voided", label: "作废善款列表", on: props.screen === "a-voided" },
+    { id: "a-admins", label: "账号", on: props.screen === "a-admins" },
   ];
   const primary = items.filter((item) => item.id === "a-projects" || item.id === "a-gifts" || item.id === "a-people");
-  const more = items.filter((item) => item.id === "a-identities" || item.id === "a-files" || item.id === "a-voided" || item.id === "a-admins");
+  const more = items.filter((item) => item.id === "a-goods" || item.id === "a-voided" || item.id === "a-admins");
   const moreOn = more.some((item) => item.on);
+  const pinQuery = !props.ctx.adminWide && (props.screen === "a-projects" || props.screen === "a-project-new" || props.screen === "a-gifts" || props.screen === "a-goods" || props.screen === "a-people" || props.screen === "a-voided" || props.screen === "a-admins");
   const go = (id: ScreenId) => {
     setMoreOpen(false);
     if (id === "a-gifts") props.ctx.setGiftFilter("全部");
@@ -1513,19 +1743,21 @@ function AdminFrame(props: { screen: ScreenId; ctx: Ctx; children: Kids; dialog?
           position: "relative",
         }}
       >
-        <div style={{ padding: "10px 14px", borderBottom: `1px solid ${theme.stroke.tertiary}` }}>
-          <Row justify="space-between" align="center">
-            <Stack gap={0}>
-              <Text weight="semibold">微光</Text>
-              <Text size="small" tone="tertiary">管理端 · 移动</Text>
-            </Stack>
-            <Button variant="ghost" onClick={() => props.ctx.open(props.ctx.persona === "guest" ? "u-login" : "u-mine")}>
-              返回「我的」
-            </Button>
-          </Row>
-        </div>
-        <div className="glimmer-fit" style={{ flex: 1, overflowX: "hidden", overflowY: "auto", padding: "12px 14px", minWidth: 0, maxWidth: "100%" }}>
-          <Stack gap={10}>{props.children}</Stack>
+        <div
+          className="glimmer-fit"
+          style={{
+            flex: 1,
+            overflowX: "hidden",
+            overflowY: pinQuery ? "hidden" : "auto",
+            padding: "12px 14px",
+            minWidth: 0,
+            maxWidth: "100%",
+            display: pinQuery ? "flex" : undefined,
+            flexDirection: pinQuery ? "column" : undefined,
+            minHeight: pinQuery ? 0 : undefined,
+          }}
+        >
+          {pinQuery ? props.children : <Stack gap={10}>{props.children}</Stack>}
         </div>
         <div style={{ borderTop: `1px solid ${theme.stroke.primary}`, background: theme.bg.editor }}>
           {moreOpen ? (
@@ -1598,6 +1830,7 @@ function AdminFrame(props: { screen: ScreenId; ctx: Ctx; children: Kids; dialog?
         minWidth: 0,
         minHeight: 720,
         display: "flex",
+        flexDirection: "column",
         border: `1px solid ${theme.stroke.primary}`,
         borderRadius: theme.radius.lg,
         background: theme.bg.editor,
@@ -1605,13 +1838,9 @@ function AdminFrame(props: { screen: ScreenId; ctx: Ctx; children: Kids; dialog?
         position: "relative",
       }}
     >
+      <div style={{ display: "flex", flex: 1, minHeight: 0, minWidth: 0 }}>
       <div style={{ width: 132, flexShrink: 0, background: theme.bg.chrome, borderRight: `1px solid ${theme.stroke.tertiary}`, padding: 12 }}>
-        <Stack gap={12}>
-          <Stack gap={2}>
-            <Text weight="semibold">微光</Text>
-            <Text size="small" tone="tertiary">管理端 · 桌面</Text>
-          </Stack>
-          <Stack gap={4}>
+        <Stack gap={4}>
             {items.map((item) => (
               <button
                 key={item.id}
@@ -1630,14 +1859,11 @@ function AdminFrame(props: { screen: ScreenId; ctx: Ctx; children: Kids; dialog?
                 {item.label}
               </button>
             ))}
-          </Stack>
-          <Button variant="ghost" onClick={() => props.ctx.open(props.ctx.persona === "guest" ? "u-login" : "u-mine")}>
-            返回「我的」
-          </Button>
         </Stack>
       </div>
-      <div className="glimmer-fit" style={{ flex: 1, minWidth: 0, maxWidth: "100%", maxHeight: 760, overflowX: "hidden", overflowY: "auto", padding: 16 }}>
+      <div className="glimmer-fit" style={{ flex: 1, minWidth: 0, maxWidth: "100%", maxHeight: 680, overflowX: "hidden", overflowY: "auto", padding: 16 }}>
         <Stack gap={12}>{props.children}</Stack>
+      </div>
       </div>
       {props.dialog}
     </div>
@@ -1651,24 +1877,22 @@ function PublicGiftLine(props: { g: Gift; ctx: Ctx; linkProject: boolean; backTo
   return (
     <RecordCard
       name={publicName(props.g)}
-      marks={isMyGift(props.ctx, props.g) ? [{ label: "我的捐款", active: true }] : undefined}
+      marks={isMyGift(props.ctx, props.g) ? [{ label: "我捐的", active: true }] : undefined}
       date={props.g.date}
     >
-      <Text size="small" tone="secondary">{yuan(props.g.amount)} · {props.g.platform}</Text>
+      <Text size="small" tone="secondary">{yuan(props.g.amount)} · {productName(props.g)}</Text>
       {props.linkProject ? (
         project ? (
-          <Row justify="start">
-            <Button variant="ghost" onClick={() => props.ctx.showUserProject(project.id, props.backTo ?? "u-gifts")}>{project.name}</Button>
-          </Row>
+          <CellLink onClick={() => props.ctx.showUserProject(project.id, props.backTo ?? "u-gifts")}>{project.name}</CellLink>
         ) : (
-          <Text size="small" tone="tertiary">尚未安排到具体项目</Text>
+          <Text size="small" tone="tertiary">待分配到具体项目</Text>
         )
       ) : null}
     </RecordCard>
   );
 }
 
-function ProjectLines(props: { p: Project; admin?: boolean }) {
+function ProjectLines(props: { p: Project; admin?: boolean; spread?: boolean }) {
   const p = props.p;
   return (
     <>
@@ -1683,21 +1907,49 @@ function ProjectLines(props: { p: Project; admin?: boolean }) {
         </Stack>
         <Text size="small" tone="secondary" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{p.start}</Text>
       </Row>
-      <Text size="small" tone="secondary">
-        {props.admin
-          ? `善款 ${yuan(p.income)} · 开销 ${yuan(p.expense)} · 结余 ${yuan(balanceOf(p))}`
-          : `善款 ${yuan(p.income)} · 开销 ${yuan(p.expense)}`}
-      </Text>
-      <Text size="small" tone="secondary">{p.people} 名受益人</Text>
+      {props.admin && !props.spread ? (
+        <Text size="small" tone="secondary">{`分配的善款 ${yuan(p.income)} · 项目支出 ${yuan(p.expense)} · 结余 ${yuan(balanceOf(p))}`}</Text>
+      ) : (
+        <AmountLine project={p} hideBalance={!props.admin} incomeLabel={props.admin ? "分配的善款" : "已分配善款"} />
+      )}
+      <Text size="small" tone="secondary">{p.people} 名受助人</Text>
     </>
   );
 }
 
+function CellLink(props: { onClick: () => void; children: string }) {
+  const theme = useHostTheme();
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      style={{
+        margin: 0,
+        padding: 0,
+        border: "none",
+        background: "transparent",
+        cursor: "pointer",
+        color: theme.text.link,
+        font: "inherit",
+        textAlign: "left",
+      }}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 function UserProjects(props: { ctx: Ctx }) {
-  const fields: QueryField[] = [
-    { id: "name", label: "项目名称", kind: "name", placeholder: "项目名称" },
-    { id: "status", label: "状态", kind: "category", choices: "radio", options: ["全部", "进行中", "已完成", "已关闭"] },
-  ];
+  const wide = props.ctx.adminWide;
+  const fields: QueryField[] = wide
+    ? [
+      { id: "name", label: "项目名称", kind: "name", placeholder: "项目名称" },
+      { id: "status", label: "状态", kind: "category", options: ["全部", "进行中", "已完成", "已关闭"] },
+    ]
+    : [
+      { id: "name", label: "项目名称", kind: "name", placeholder: "项目名称" },
+      { id: "status", label: "状态", kind: "category", choices: "radio", options: ["全部", "进行中", "已完成", "已关闭"] },
+    ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
@@ -1706,22 +1958,53 @@ function UserProjects(props: { ctx: Ctx }) {
   const filtered = withoutGone(gone).filter((project) => (status === "全部" || project.status === status) && hasText(project.name, queryText(query, "name")))
     .slice()
     .sort((a, b) => b.start.localeCompare(a.start));
-  const rows = takePage(filtered, page, true, pageSize);
+  const rows = takePage(filtered, page, !wide, pageSize);
+  const [queryOpen, setQueryOpen] = useState(false);
+  const queryForm = <QueryForm key={wide ? "desk" : "phone"} wide={wide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />;
+  if (wide) {
+    return (
+      <Stack gap={10}>
+        {queryForm}
+        {filtered.length === 0 ? <Text tone="secondary">没有符合条件的项目。</Text> : null}
+        <Table
+          headers={["名称", "状态", "开始日期", "已分配善款", "项目支出", "受助人"]}
+          columnAlign={["left", "left", "left", "right", "right", "right"]}
+          rows={rows.map((project) => [
+            <CellLink key={project.id} onClick={() => props.ctx.showUserProject(project.id, "u-projects")}>{project.name}</CellLink>,
+            project.status,
+            project.start,
+            yuan(project.income),
+            yuan(project.expense),
+            `${project.people} 名`,
+          ])}
+          striped
+        />
+        <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
+      </Stack>
+    );
+  }
   return (
-    <Stack gap={10}>
-      <QueryForm wide={false} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {filtered.length === 0 ? <Text tone="secondary">没有符合条件的项目。</Text> : null}
-      {rows.map((project) => (
-        <Hit key={project.id} onClick={() => props.ctx.showUserProject(project.id, "u-projects")}>
-          <ProjectLines p={project} />
-        </Hit>
-      ))}
-      <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
-    </Stack>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+      <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+        <Stack gap={10}>
+          {filtered.length === 0 ? <Text tone="secondary">没有符合条件的项目。</Text> : null}
+          {rows.map((project) => (
+            <Hit key={project.id} onClick={() => props.ctx.showUserProject(project.id, "u-projects")}>
+              <ProjectLines p={project} />
+            </Hit>
+          ))}
+          <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+        </Stack>
+      </div>
+      <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+        <QueryForm wide={false} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
+      </QueryDock>
+    </div>
   );
 }
 
 function UserProject(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const project = projectById(props.ctx.projectId) ?? PROJECTS[1];
   const gifts = keptGifts(props.ctx.goneGifts).filter((g) => g.projectId === project.id).sort((a, b) => b.date.localeCompare(a.date));
   const expenses = EXPENSES.filter((e) => e.projectId === project.id && !props.ctx.goneExpenses.includes(e.no)).sort((a, b) => b.date.localeCompare(a.date));
@@ -1733,39 +2016,72 @@ function UserProject(props: { ctx: Ctx }) {
       <Row gap={6} align="center" wrap>
         <Text weight="semibold">{project.name}</Text>
         <Pill size="sm" active={project.status === "进行中"}>{project.status}</Pill>
-        {isOver(project) ? <Pill size="sm" active>超支</Pill> : null}
       </Row>
       {project.cover ? <Cover /> : null}
       <Text size="small">{project.summary}</Text>
       <Row gap={6} align="center" wrap>
-        <Text as="span" size="small" tone="secondary">开始于 {project.start} · {project.people} 名受益人</Text>
-        {seesProject(props.ctx, project) ? <Pill size="sm" active>包含我</Pill> : null}
+        <Text as="span" size="small" tone="secondary">开始于 {project.start} · {project.people} 名受助人</Text>
+        {seesProject(props.ctx, project) ? <Pill size="sm" active>有我</Pill> : null}
       </Row>
-      <AmountLine project={project} />
+      <AmountLine project={project} hideBalance />
       <Divider />
-      <FoldList
-        title="进展"
-        rows={updates}
-        empty="暂无进展。"
-        step={2}
-        render={(update) => (
-          <ProgressCard key={update.no} update={update} showNo={false} />
-        )}
-      />
+      {wide ? (
+        <Stack gap={8}>
+          <SectionTitle title="近况" />
+          {updates.length === 0 ? <Text size="small" tone="secondary">暂无近况。</Text> : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+              {updates.map((update) => (
+                <ProgressCard key={update.no} update={update} showNo={false} sideBySide />
+              ))}
+            </div>
+          )}
+        </Stack>
+      ) : (
+        <FoldList
+          title="近况"
+          rows={updates}
+          empty="暂无近况。"
+          step={2}
+          render={(update) => (
+            <ProgressCard key={update.no} update={update} showNo={false} />
+          )}
+        />
+      )}
       <Divider />
       <FoldList
         title="善款"
+        wide={wide}
+        fold={!wide}
+        step={wide ? 10 : 5}
+        stepBack={wide}
         rows={gifts}
         empty="帮助来源待补充。"
-        step={5}
+        columns={wide ? {
+          headers: ["称呼", "支付日期", "金额", "商品"],
+          align: ["left", "left", "right", "left"],
+          cells: (gift) => [
+            isMyGift(props.ctx, gift) ? `${publicName(gift)} · 我捐的` : publicName(gift),
+            gift.date,
+            yuan(gift.amount),
+            productName(gift),
+          ],
+        } : undefined}
         render={(gift) => <PublicGiftLine key={gift.id} g={gift} ctx={props.ctx} linkProject={false} />}
       />
       <Divider />
       <FoldList
-        title="开销"
+        title="善款用途"
+        wide={wide}
+        fold={!wide}
+        step={wide ? 10 : 5}
+        stepBack={wide}
         rows={expenses}
-        empty="暂无开销。"
-        step={5}
+        empty="暂无善款用途。"
+        columns={wide ? {
+          headers: ["类别", "日期", "金额", "说明"],
+          align: ["left", "left", "right", "left"],
+          cells: (expense) => [expense.cat, expense.date, yuan(expense.amount), expense.note],
+        } : undefined}
         render={(expense) => (
           <RecordCard key={expense.no} name={expense.cat} date={expense.date}>
             <Text size="small" tone="secondary">{yuan(expense.amount)} · {expense.note}</Text>
@@ -1777,123 +2093,239 @@ function UserProject(props: { ctx: Ctx }) {
 }
 
 function UserGifts(props: { ctx: Ctx }) {
-  const fields: QueryField[] = [
-    { id: "bind", label: "项目", kind: "category", choices: "radio", options: ["全部", "已安排", "尚未安排"] },
-    { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
-    { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
-  ];
+  const wide = props.ctx.adminWide;
+  const fields: QueryField[] = wide
+    ? [
+      { id: "bind", label: "分配项目", kind: "category", options: ["全部", "已分配", "待分配"] },
+      { id: "from", label: "捐款日期起", kind: "name", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐款日期止", kind: "name", placeholder: "YYYY-MM-DD" },
+    ]
+    : [
+      { id: "bind", label: "分配项目", kind: "category", choices: "radio", options: ["全部", "已分配", "待分配"] },
+      { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+    ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const bind = query.bind ?? "全部";
   const filtered = keptGifts(props.ctx.goneGifts)
-    .filter((gift) => bind === "全部" || (bind === "已安排" ? Boolean(giftProjectId(gift.projectId, gone)) : !giftProjectId(gift.projectId, gone)))
+    .filter((gift) => {
+      const onProject = Boolean(giftProjectId(gift.projectId, gone));
+      if (bind === "已分配") return onProject;
+      if (bind === "待分配") return !onProject;
+      return true;
+    })
     .filter((gift) => inDates(gift.date, queryText(query, "from"), queryText(query, "to")))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const rows = takePage(filtered, page, true, pageSize);
+  const rows = takePage(filtered, page, !wide, pageSize);
+  const queryForm = <QueryForm key={wide ? "desk" : "phone"} wide={wide} syncFold={!wide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />;
+  if (wide) {
+    return (
+      <Stack gap={10}>
+        {queryForm}
+        {filtered.length === 0 ? <Text tone="secondary">没有符合条件的捐款记录。</Text> : null}
+        <Table
+          headers={["捐赠人", "金额", "商品", "支付日期", "项目"]}
+          columnAlign={["left", "right", "left", "left", "left"]}
+          rows={rows.map((gift) => {
+            const projectId = giftProjectId(gift.projectId, gone);
+            const project = projectId ? projectById(projectId) : undefined;
+            return [
+              publicName(gift),
+              yuan(gift.amount),
+              productName(gift),
+              gift.date,
+              project ? <CellLink key={gift.id} onClick={() => props.ctx.showUserProject(project.id, "u-gifts")}>{project.name}</CellLink> : "待分配到具体项目",
+            ];
+          })}
+          striped
+        />
+        <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
+      </Stack>
+    );
+  }
   return (
-    <Stack gap={10}>
-      <QueryForm wide={false} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {filtered.length === 0 ? <Text tone="secondary">没有符合条件的捐款记录。</Text> : null}
-      {rows.map((gift) => <PublicGiftLine key={gift.id} g={gift} ctx={props.ctx} linkProject />)}
-      <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
-    </Stack>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+      <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+        <Stack gap={10}>
+          {filtered.length === 0 ? <Text tone="secondary">没有符合条件的捐款记录。</Text> : null}
+          {rows.map((gift) => <PublicGiftLine key={gift.id} g={gift} ctx={props.ctx} linkProject />)}
+          <Pager page={page} total={filtered.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+        </Stack>
+      </div>
+      <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+        {queryForm}
+      </QueryDock>
+    </div>
   );
 }
 
 function UserLogin(props: { ctx: Ctx }) {
   const theme = useHostTheme();
-  const [mode, setMode] = useState<"password" | "code">("password");
-  const [phone, setPhone] = useState(props.ctx.persona === "admin" ? "13800001001" : "13900000000");
-  const [secret, setSecret] = useState("");
-  const [hint, setHint] = useState("");
+  const wide = props.ctx.adminWide;
+  const [outside, setOutside] = useState(false);
   const signIn = () => {
     if (props.ctx.persona === "guest") props.ctx.setPersona("member");
-    props.ctx.open("u-mine", "登录成功，已停在「我的」。匹配到的捐款身份已自动认领。");
+    props.ctx.open("u-mine", "微信登录成功。这个账号就是捐赠人。");
   };
-  const passwordHint = props.ctx.passwordHints[phone] ?? "";
-  return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: "100%" }}>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+  if (!wide && outside) {
+    return (
       <Stack gap={10}>
-      <Notice text={props.ctx.notice} />
-      <div style={{ display: "flex", borderBottom: `1px solid ${theme.stroke.primary}` }}>
-        {(["password", "code"] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => { setMode(item); setHint(""); }}
-            style={{
-              flex: 1,
-              background: "transparent",
-              border: "none",
-              borderBottom: mode === item ? `2px solid ${theme.accent.primary}` : "2px solid transparent",
-              color: mode === item ? theme.accent.primary : theme.text.secondary,
-              marginBottom: -1,
-              padding: "8px 0",
-              cursor: "pointer",
-              fontSize: 13,
-            }}
-          >
-            {item === "password" ? "密码登录" : "验证码登录"}
-          </button>
-        ))}
-      </div>
-      <Field label="手机号">
-        <TextInput value={phone} onChange={setPhone} placeholder="11 位手机号" />
-      </Field>
-      {mode === "password" ? (
-        <Stack gap={4}>
-          <Row gap={8} align="center">
-            <Text size="small" weight="semibold">密码</Text>
-            {passwordHint ? <Text size="small" tone="secondary">{passwordHint}</Text> : null}
-          </Row>
-          <TextInput type="password" value={secret} onChange={setSecret} placeholder="密码" />
-        </Stack>
-      ) : (
-        <Stack gap={8}>
-          <Text size="small" tone="secondary">验证码 5 分钟内有效，同一手机号 1 小时内最多发送 5 次。</Text>
-          <Row gap={8} justify="end">
-            <Button variant="secondary" onClick={() => setHint("验证码已发送，5 分钟内有效。")}>获取验证码</Button>
-          </Row>
-          <Field label="验证码">
-            <TextInput value={secret} onChange={setSecret} placeholder="短信验证码" />
-          </Field>
-        </Stack>
-      )}
-      {hint ? <Callout tone="success" title="已发送">{hint}</Callout> : null}
-      <Row gap={8} justify="end">
-        <Button variant="primary" onClick={signIn}>登录</Button>
-      </Row>
-      <Text size="small" tone="tertiary">未登录时没有「进入后台」。管理员请先在上方选「管理员」，再点登录。</Text>
+        <Text weight="semibold">请在微信中打开</Text>
+        <Text size="small" tone="secondary">移动端只在微信内置浏览器里登录。没有手机号、密码和验证码。</Text>
+        <Button variant="ghost" onClick={() => setOutside(false)}>返回</Button>
       </Stack>
+    );
+  }
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", minHeight: "100%" }}>
+      <div style={{ width: "100%", maxWidth: wide ? 360 : undefined, margin: wide ? "0 auto" : undefined }}>
+        <Stack gap={10}>
+          <Notice text={props.ctx.notice} />
+          <Text weight="semibold">{wide ? "微信扫码登录" : "微信登录"}</Text>
+          {wide ? (
+            <>
+              <div style={{ width: 168, height: 168, border: `1px dashed ${theme.stroke.primary}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Text size="small" tone="secondary">微信登录二维码</Text>
+              </div>
+              <Text size="small" tone="secondary">用微信扫一扫，并在手机上确认。原型用下面的按钮代替这次确认。</Text>
+              <Row justify="end"><Button variant="primary" onClick={signIn}>我已在微信确认</Button></Row>
+            </>
+          ) : (
+            <>
+              <Text size="small" tone="secondary">将使用当前微信身份登录。桌面请切到「桌面」看扫码。</Text>
+              <Row justify="end"><Button variant="primary" onClick={signIn}>微信登录</Button></Row>
+              <button type="button" onClick={() => setOutside(true)} style={{ border: "none", background: "transparent", color: theme.text.link, cursor: "pointer", font: "inherit", fontSize: 13 }}>不在微信内打开时</button>
+            </>
+          )}
+        </Stack>
       </div>
-      <button
-        type="button"
-        onClick={() => props.ctx.open("u-reset")}
-        style={{
-          display: "block",
-          width: "100%",
-          margin: 0,
-          padding: "8px 0 0",
-          border: "none",
-          background: "transparent",
-          cursor: "pointer",
-          textAlign: "center",
-          color: theme.text.link,
-          font: "inherit",
-          fontSize: 13,
-          flexShrink: 0,
-        }}
-      >
-        重置密码
-      </button>
     </div>
   );
 }
 
-function UserReset(props: { ctx: Ctx }) {
+const GOODS = [
+  { id: "sp1", no: "SP202610130001", name: "助学书本包", price: 100, summary: "一本学期用书和一套文具。", on: true },
+  { id: "sp2", no: "SP202610080001", name: "义诊支持", price: 50, summary: "支持社区义诊一天。", on: true },
+  { id: "sp3", no: "SP202610010001", name: "取暖物资", price: 80, summary: "已下架，商店里不出现。", on: false },
+];
+
+function UserStore(props: { ctx: Ctx }) {
+  const [, setGoodsId] = useCanvasState("goods", "sp1");
+  const rows = GOODS.filter((item) => item.on);
+  const openGoods = (id: string) => {
+    setGoodsId(id);
+    props.ctx.open("u-goods");
+  };
+  if (props.ctx.adminWide) {
+    return (
+      <Stack gap={10}>
+        <Table
+          headers={["名称", "单价", "简介"]}
+          rows={rows.map((item) => [
+            <CellLink key={item.id} onClick={() => openGoods(item.id)}>{item.name}</CellLink>,
+            yuan(item.price),
+            item.summary,
+          ])}
+          striped
+        />
+      </Stack>
+    );
+  }
+  return (
+    <Stack gap={10}>
+      {rows.map((item) => (
+        <Hit key={item.id} onClick={() => openGoods(item.id)}>
+          <Row justify="space-between" align="center">
+            <Text weight="semibold">{item.name}</Text>
+            <Text size="small">{yuan(item.price)}</Text>
+          </Row>
+          <Text size="small" tone="secondary">{item.summary}</Text>
+        </Hit>
+      ))}
+    </Stack>
+  );
+}
+
+function UserGoods(props: { ctx: Ctx }) {
+  const [goodsId] = useCanvasState("goods", "sp1");
+  const [qty, setQty] = useState("1");
+  const item = GOODS.find((row) => row.id === goodsId) ?? GOODS[0];
+  const count = Math.max(1, Number.parseInt(qty, 10) || 1);
+  return (
+    <Stack gap={10}>
+      <Button variant="ghost" onClick={() => props.ctx.open("u-store")}>返回</Button>
+      <Text weight="semibold">{item.name}</Text>
+      <Text>{yuan(item.price)}</Text>
+      <Text size="small">{item.summary}</Text>
+      <Field label="数量">
+        <TextInput value={qty} onChange={setQty} placeholder="正整数" />
+      </Field>
+      <Text size="small" tone="secondary">应付 {yuan(item.price * count)}</Text>
+      {props.ctx.persona === "guest" ? (
+        <Row justify="end"><Button variant="primary" onClick={() => props.ctx.open("u-login")}>登录后购买</Button></Row>
+      ) : (
+        <Row justify="end"><Button variant="primary" onClick={() => props.ctx.open("u-pay")}>确认购买</Button></Row>
+      )}
+    </Stack>
+  );
+}
+
+function UserPay(props: { ctx: Ctx }) {
+  const theme = useHostTheme();
+  const wide = props.ctx.adminWide;
+  const [goodsId] = useCanvasState("goods", "sp1");
+  const item = GOODS.find((row) => row.id === goodsId) ?? GOODS[0];
+  return (
+    <Stack gap={10}>
+      <Button variant="ghost" onClick={() => props.ctx.open("u-goods")}>返回</Button>
+      <Text weight="semibold">确认购买</Text>
+      <Text size="small">{item.name} · {yuan(item.price)} · 数量 1</Text>
+      <Text>应付 {yuan(item.price)}</Text>
+      {wide ? (
+        <div style={{ width: 168, height: 168, border: `1px dashed ${theme.stroke.primary}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Text size="small" tone="secondary">微信支付二维码</Text>
+        </div>
+      ) : (
+        <Text size="small" tone="secondary">将在微信内拉起微信支付。</Text>
+      )}
+      <Text size="small" tone="tertiary">原型用「支付成功」代替微信回调。取消则不生成善款。</Text>
+      <Row justify="end" gap={8}>
+        <Button variant="secondary" onClick={() => props.ctx.open("u-goods", "支付已取消，没有生成善款。")}>取消</Button>
+        <Button variant="primary" onClick={() => props.ctx.open("u-mine", `已购买「${item.name}」，生成一笔消费记录。原型不写入新的一行。`)}>支付成功</Button>
+      </Row>
+    </Stack>
+  );
+}
+
+function AdminGoods() {
+  const [forced, setForced] = useCanvasState<Record<string, boolean>>("goods-on", {});
+  const rows = GOODS.map((item) => ({ ...item, on: forced[item.id] ?? item.on }));
+  return (
+    <Stack gap={10}>
+      <Row justify="end"><Button variant="primary">新建商品</Button></Row>
+      <Table
+        headers={["编号", "名称", "单价", "上架状态", ""]}
+        columnAlign={["left", "left", "right", "left", "right"]}
+        rows={rows.map((item) => [
+          item.no,
+          item.name,
+          yuan(item.price),
+          item.on ? "在售" : "已下架",
+          <Button key={item.id} variant="secondary" onClick={() => setForced((prev) => ({ ...prev, [item.id]: !item.on }))}>{item.on ? "下架" : "上架"}</Button>,
+        ])}
+        striped
+      />
+      <Text size="small" tone="tertiary">已下架的商品不出现在商店。已有善款仍保留下单时的商品名称。</Text>
+    </Stack>
+  );
+}
+
+function UserReset(props: { ctx: Ctx; home?: ScreenId }) {
+  const home = props.home ?? "u-login";
   const initialPhone = props.ctx.persona === "admin" ? "13800001001" : "13900000000";
   const [phone, setPhone] = useState(initialPhone);
   const [code, setCode] = useState("");
@@ -1902,9 +2334,9 @@ function UserReset(props: { ctx: Ctx }) {
   const [passwordHint, setPasswordHint] = useState(props.ctx.passwordHints[initialPhone] ?? "");
   const [hint, setHint] = useState("");
   const [error, setError] = useState("");
-  return (
+  const form = (
     <Stack gap={10}>
-      <Button variant="ghost" onClick={() => props.ctx.open("u-login")}>返回</Button>
+      <Button variant="ghost" onClick={() => props.ctx.open(home)}>返回</Button>
       <Text weight="semibold">重置密码</Text>
       <Text size="small" tone="secondary">用短信验证码确认手机号，再设置新密码。验证码 5 分钟内有效。</Text>
       <Field label="手机号">
@@ -1951,7 +2383,7 @@ function UserReset(props: { ctx: Ctx }) {
               return;
             }
             props.ctx.setPasswordHint(phone, passwordHint.trim());
-            props.ctx.open("u-login", "密码已重置。请用手机号和新密码登录。");
+            props.ctx.open(home, "密码已重置。请用手机号和新密码登录。");
           }}
         >
           确认重置
@@ -1959,18 +2391,19 @@ function UserReset(props: { ctx: Ctx }) {
       </Row>
     </Stack>
   );
+  if (!props.ctx.adminWide) return form;
+  return <div style={{ width: "100%", maxWidth: 360, margin: "0 auto" }}>{form}</div>;
 }
 
 function UserMine(props: { ctx: Ctx }) {
   const theme = useHostTheme();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
-  const [bindOpen, setBindOpen] = useCanvasState("mine-bind-open", false);
   const [benefitOpen, setBenefitOpen] = useCanvasState("mine-benefit-open", false);
   if (props.ctx.persona === "guest") {
     return (
       <Stack gap={8}>
-        <Callout tone="info" title="尚未登录">捐赠身份、受益人身份和「进入后台」在登录成功后才出现。</Callout>
+        <Callout tone="info" title="尚未登录">微信登录后，这个账号就是捐赠人。受助人仍要再绑定。</Callout>
         <Row justify="end">
           <Button variant="primary" onClick={() => props.ctx.open("u-login")}>前往登录</Button>
         </Row>
@@ -1978,19 +2411,29 @@ function UserMine(props: { ctx: Ctx }) {
     );
   }
   const member = props.ctx.persona === "member";
-  const identities: { key: string; platform: string; name: string; anon: string; giftId: string }[] = [];
-  if (member && !props.ctx.releasedAlipay) {
-    identities.push({ key: "ali", platform: "支付宝", name: "张先生", anon: "不匿名", giftId: "sk2" });
-  }
-  if (member && props.ctx.alsoWechat) {
-    identities.push({ key: "wx", platform: "微信支付", name: "匿名捐款人", anon: "匿名", giftId: "sk1" });
-  }
-  const total = identities.reduce((sum, item) => sum + (item.key === "ali" ? 500.5 : 200), 0);
+  const mineGifts = member
+    ? keptGifts(props.ctx.goneGifts).filter((gift) => gift.platform === "支付宝" && gift.pid === "2088xxxx")
+    : [];
+  const total = mineGifts.reduce((sum, gift) => sum + gift.amount, 0);
+  const assigned = mineGifts.filter((gift) => gift.projectId).reduce((sum, gift) => sum + gift.amount, 0);
+  const nick = member ? "张先生" : "周宁";
   return (
     <Stack gap={12}>
       <Notice text={props.ctx.notice} />
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 8, width: "100%" }}>
-        <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }}>{member ? "139****0000" : "138****1001"}</Text>
+        {props.ctx.persona === "admin" ? (
+          <Button
+            variant="secondary"
+            style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }}
+            onClick={() => {
+              props.ctx.setProjectFilter("全部");
+              props.ctx.open("a-projects");
+            }}
+          >
+            去记账
+          </Button>
+        ) : null}
+        <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }}>{nick}</Text>
         <Button
           variant="ghost"
           style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }}
@@ -2001,58 +2444,34 @@ function UserMine(props: { ctx: Ctx }) {
         >
           退出
         </Button>
-        {props.ctx.persona === "admin" ? (
-          <Button variant="primary" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => { props.ctx.setProjectFilter("全部"); props.ctx.open("a-projects"); }}>进入后台</Button>
-        ) : null}
       </div>
-      <Text weight="semibold">我的捐赠</Text>
+      <Text weight="semibold">捐赠资料</Text>
+      <Text size="small" tone="secondary">微信昵称 {nick}</Text>
+      <Text size="small" tone="secondary">{member ? "不匿名 · 张先生" : "匿名 · 姓名 —"}</Text>
+      <Row justify="space-between" align="center">
+        <Text size="small" tone="secondary">{member ? "希望用于助学" : "—"}</Text>
+        <Button variant="ghost" onClick={() => props.ctx.open("u-edit")}>编辑</Button>
+      </Row>
       <Row gap={12} wrap>
         <Stat value={yuan(total)} label="累计捐款" />
-        <Stat value={yuan(total)} label="已进入项目" />
-        <Stat value={yuan(0)} label="尚未安排" />
+        <Stat value={yuan(assigned)} label="已分配项目" />
+        <Stat value={yuan(total - assigned)} label="待分配" />
       </Row>
-      {identities.length === 0 ? <Text size="small" tone="secondary">当前没有已认领的捐赠身份。</Text> : null}
-      {takePage(identities, page, true, pageSize).map((item, index, all) => (
-        <RecordCard
-          key={item.key}
-          line={index < all.length - 1}
-          name={item.name}
-          status={item.anon}
-          statusActive={item.anon === "不匿名"}
-          trail={item.platform}
-          action={
-            <>
-              <Button variant="ghost" onClick={() => props.ctx.setPendingUnclaim(item.key)}>解除绑定</Button>
-              <Button variant="ghost" onClick={() => { props.ctx.showGift(item.giftId); props.ctx.open("u-edit"); }}>修改对外资料</Button>
-              <Button variant="secondary" onClick={() => { props.ctx.showGift(item.giftId); props.ctx.open("u-records"); }}>打开</Button>
-            </>
-          }
-        />
-      ))}
-      <Pager page={page} total={identities.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite hideTotal />
-      <button
-        type="button"
-        onClick={() => setBindOpen((open) => !open)}
-        style={{
-          display: "block",
-          width: "100%",
-          margin: 0,
-          padding: "4px 0",
-          border: "none",
-          background: "transparent",
-          cursor: "pointer",
-          textAlign: "center",
-          color: theme.text.link,
-          font: "inherit",
-          fontSize: 13,
-        }}
-      >
-        {bindOpen ? "收起绑定捐赠身份" : "绑定捐赠身份"}
-      </button>
-      {bindOpen ? <UserBind ctx={props.ctx} /> : null}
+      <Text weight="semibold">我的消费记录</Text>
+      {mineGifts.length === 0 ? <Text size="small" tone="secondary">还没有消费记录。</Text> : null}
+      {(props.ctx.adminWide ? mineGifts : takePage(mineGifts, page, true, pageSize)).map((gift) => {
+        const project = gift.projectId ? projectById(gift.projectId) : undefined;
+        return (
+          <RecordCard key={gift.id} name={yuan(gift.amount)} date={gift.date}>
+            <Text size="small" tone="secondary">{gift.order} · {productName(gift)}</Text>
+            {project ? <Text size="small">{project.name}</Text> : <Text size="small" tone="tertiary">待分配到具体项目</Text>}
+          </RecordCard>
+        );
+      })}
+      {props.ctx.adminWide ? null : <Pager page={page} total={mineGifts.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />}
       <Divider />
-      <Text weight="semibold">我的受益</Text>
-      {member && props.ctx.beneficiaryOn ? <BoundBeneficiary onRelease={() => props.ctx.setBeneficiaryOn(false)} /> : (
+      <Text weight="semibold">我的受助</Text>
+      {member && props.ctx.beneficiaryOn ? <BoundBeneficiary wide={props.ctx.adminWide} onRelease={() => props.ctx.setBeneficiaryOn(false)} /> : (
         <>
           <button
             type="button"
@@ -2071,7 +2490,7 @@ function UserMine(props: { ctx: Ctx }) {
               fontSize: 13,
             }}
           >
-            {benefitOpen ? "收起绑定受益人身份" : "绑定受益人身份"}
+            {benefitOpen ? "收起绑定受助人" : "绑定受助人"}
           </button>
           {benefitOpen ? <BeneficiaryForm ctx={props.ctx} onBound={() => setBenefitOpen(false)} /> : null}
         </>
@@ -2081,18 +2500,26 @@ function UserMine(props: { ctx: Ctx }) {
   );
 }
 
-function BoundBeneficiary(props: { onRelease: () => void }) {
+function BoundBeneficiary(props: { wide: boolean; onRelease: () => void }) {
   const person = personById("p1");
+  const info = (
+    <Row gap={8} align="center" style={{ flexWrap: "nowrap", flex: 1, minWidth: 0 }}>
+      <Text as="span" size="small" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
+      <Reveal mask={person.mask} full={person.idNo} />
+    </Row>
+  );
+  if (props.wide) {
+    return (
+      <Row justify="space-between" align="center" gap={8} style={{ flexWrap: "nowrap" }}>
+        {info}
+        <Button variant="ghost" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={props.onRelease}>解绑</Button>
+      </Row>
+    );
+  }
   return (
-    <Stack gap={6}>
-      <Row gap={8} align="center" style={{ flexWrap: "nowrap" }}>
-        <Text as="span" size="small" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
-        <Reveal mask={person.mask} full={person.idNo} />
-      </Row>
-      <Row justify="end">
-        <Button variant="ghost" onClick={props.onRelease}>解除绑定</Button>
-      </Row>
-    </Stack>
+    <SwipeAction label="解绑" onAction={props.onRelease}>
+      <div style={{ padding: "8px 0" }}>{info}</div>
+    </SwipeAction>
   );
 }
 
@@ -2110,7 +2537,7 @@ function BeneficiaryForm(props: { ctx: Ctx; onBound: () => void }) {
       <Field label="唯一 ID" hint="去掉首尾空格后精确匹配。对不上时不说明是哪一项不对。">
         <TextInput value={idNo} onChange={setIdNo} placeholder="推荐身份证号" />
       </Field>
-      {error ? <Callout tone="warning">未找到匹配的受益人信息。</Callout> : null}
+      {error ? <Callout tone="warning">未找到匹配的受助人信息。</Callout> : null}
       {dup ? <Callout tone="info">已经绑定。</Callout> : null}
       <Row justify="end">
         <Button
@@ -2143,67 +2570,143 @@ function IncludedProjects(props: { ctx: Ctx }) {
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const show = props.ctx.persona === "member" && props.ctx.beneficiaryOn;
   if (!show) {
-    return <Text size="small" tone="secondary">绑定受益人身份后，这里会列出包含自己的项目。</Text>;
+    return <Text size="small" tone="secondary">绑定受助人后，这里会列出有我的项目。</Text>;
   }
+  const wide = props.ctx.adminWide;
   const list = withoutGone(gone).filter((project) => project.id === "xm1");
-  const rows = takePage(list, page, true, pageSize);
+  const rows = wide ? list : takePage(list, page, true, pageSize);
+  if (wide) {
+    return (
+      <Stack gap={8}>
+        {list.length === 0 ? <Text size="small" tone="secondary">暂时没有「有我」的项目。</Text> : null}
+        <Table
+          headers={["名称", "状态", "开始日期", "善款", "开销", "受助人"]}
+          columnAlign={["left", "left", "left", "right", "right", "right"]}
+          rows={rows.map((project) => [
+            <CellLink key={`${project.id}-name`} onClick={() => props.ctx.showUserProject(project.id, "u-mine")}>{project.name}</CellLink>,
+            project.status,
+            project.start,
+            yuan(project.income),
+            yuan(project.expense),
+            `${project.people} 名`,
+          ])}
+          striped
+        />
+      </Stack>
+    );
+  }
   return (
     <Stack gap={8}>
-      {list.length === 0 ? <Text size="small" tone="secondary">暂时没有包含我的项目。</Text> : null}
+      {list.length === 0 ? <Text size="small" tone="secondary">暂时没有「有我」的项目。</Text> : null}
       {rows.map((project, index, all) => (
         <Hit key={project.id} line={index < all.length - 1} onClick={() => props.ctx.showUserProject(project.id, "u-mine")}>
           <ProjectLines p={project} />
         </Hit>
       ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite hideTotal />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
     </Stack>
   );
 }
 
 function UserRecords(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const seed = giftById(props.ctx.donationId);
-  const fields: QueryField[] = [
-    { id: "bind", label: "项目", kind: "category", choices: "radio", options: ["全部", "已安排", "尚未安排"] },
-    { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
-    { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
-  ];
+  const fields: QueryField[] = wide
+    ? [
+      { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
+      { id: "bind", label: "分配项目", kind: "category", options: ["全部", "已分配", "待分配"] },
+      { id: "from", label: "捐赠日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐赠日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+    ]
+    : [
+      { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
+      { id: "bind", label: "分配项目", kind: "category", choices: "radio", options: ["全部", "已分配", "待分配"] },
+      { id: "from", label: "捐赠日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐赠日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+    ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const bind = query.bind ?? "全部";
+  const order = queryText(query, "order");
   const list = keptGifts(props.ctx.goneGifts)
     .filter((gift) => sameIdentity(gift, seed))
-    .filter((gift) => bind === "全部" || (bind === "已安排" ? Boolean(giftProjectId(gift.projectId, gone)) : !giftProjectId(gift.projectId, gone)))
+    .filter((gift) => !order || hasText(gift.order, order))
+    .filter((gift) => bind === "全部" || (bind === "已分配" ? Boolean(giftProjectId(gift.projectId, gone)) : !giftProjectId(gift.projectId, gone)))
     .filter((gift) => inDates(gift.date, queryText(query, "from"), queryText(query, "to")))
     .sort((a, b) => b.date.localeCompare(a.date));
-  const rows = takePage(list, page, true, pageSize);
-  const anon = seed.anon ? "匿名" : "不匿名";
-  return (
-    <Stack gap={8}>
+  const rows = takePage(list, page, !wide, pageSize);
+  const openEdit = () => {
+    props.ctx.showGift(seed.id);
+    props.ctx.open("u-edit");
+  };
+  const head = (
+    <Stack gap={6}>
       <Button variant="ghost" onClick={() => props.ctx.open("u-mine")}>返回「我的」</Button>
-      <RecordCard name={publicName(seed)} status={anon} statusActive={!seed.anon}>
-        <Text size="small" tone="secondary">{seed.platform}</Text>
-      </RecordCard>
-      <QueryForm wide={false} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款记录。</Text> : null}
-      {rows.map((gift) => {
-        const projectId = giftProjectId(gift.projectId, gone);
-        const project = projectId ? projectById(projectId) : undefined;
-        return (
-          <RecordCard key={gift.id} name={yuan(gift.amount)} date={gift.date}>
-            {project ? (
-              <Row justify="start">
-                <Button variant="ghost" onClick={() => props.ctx.showUserProject(project.id, "u-records")}>{project.name}</Button>
-              </Row>
-            ) : (
-              <Text size="small" tone="tertiary">尚未安排到具体项目</Text>
-            )}
-          </RecordCard>
-        );
-      })}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+      <Row gap={8} align="center" wrap>
+        <Text weight="semibold">{`${seed.display.trim() || "—"} ${seed.mask || "未填写"}`}</Text>
+        <Pill size="sm" active={!seed.anon}>{seed.anon ? "匿名" : "不匿名"}</Pill>
+      </Row>
+      <Text size="small" tone="secondary">{seed.platform} {seed.pid}</Text>
+      <Row justify="space-between" align="center" gap={8}>
+        <Text size="small" style={{ flex: 1, minWidth: 0 }}>{seed.bio.trim() || "—"}</Text>
+        <Button variant="ghost" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={openEdit}>编辑</Button>
+      </Row>
     </Stack>
+  );
+  const projectCell = (gift: Gift) => {
+    const projectId = giftProjectId(gift.projectId, gone);
+    const project = projectId ? projectById(projectId) : undefined;
+    return project
+      ? <CellLink key={gift.id} onClick={() => props.ctx.showUserProject(project.id, "u-records")}>{project.name}</CellLink>
+      : "待分配到具体项目";
+  };
+  const queryForm = (
+    <QueryForm
+      key={wide ? "desk" : "phone"}
+      wide={wide}
+      showFold={!wide}
+      fields={fields}
+      onApply={(next) => { setQuery(next); setPage(1); }}
+    />
+  );
+  if (wide) {
+    return (
+      <Stack gap={8}>
+        {head}
+        {queryForm}
+        {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款记录。</Text> : null}
+        <Table
+          headers={["订单编号", "金额", "捐赠日期", "项目"]}
+          columnAlign={["left", "right", "left", "left"]}
+          rows={rows.map((gift) => [gift.order, yuan(gift.amount), gift.date, projectCell(gift)])}
+          striped
+        />
+        <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
+      </Stack>
+    );
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+      <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+        <Stack gap={10}>
+          {head}
+          {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款记录。</Text> : null}
+          {rows.map((gift) => (
+            <RecordCard key={gift.id} name={yuan(gift.amount)} date={gift.date}>
+              <Text size="small" tone="secondary">{gift.order}</Text>
+              {projectCell(gift)}
+            </RecordCard>
+          ))}
+          <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+        </Stack>
+      </div>
+      <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+        {queryForm}
+      </QueryDock>
+    </div>
   );
 }
 
@@ -2259,16 +2762,16 @@ function UserEdit(props: { ctx: Ctx }) {
   return (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open("u-mine")}>返回</Button>
-      <Text weight="semibold">修改对外资料</Text>
+      <Text weight="semibold">修改捐赠人</Text>
       <Text size="small" tone="secondary">{seed.platform} · {seed.pid} 不能修改</Text>
       <Row justify="space-between" align="center">
         <Text size="small">匿名</Text>
         <Toggle checked={anon} onChange={setAnon} />
       </Row>
-      <Field label="对外展示名" hint="未匿名且为空时，公开页面显示「{平台}捐款人」。">
+      <Field label="姓名" hint="未匿名且为空时，公开页面显示「{平台}捐赠人」。">
         <TextInput value={name} onChange={setName} />
       </Field>
-      <Field label="个人说明" hint="不超过 200 字。善款列表不展示。">
+      <Field label="我想说" hint="不超过 200 字。善款列表不展示。">
         <TextArea value={bio} onChange={setBio} rows={3} />
       </Field>
       <Field label="手机号" hint="不能修改。批量导入有手机号时会更新，留空不改变。">
@@ -2280,10 +2783,10 @@ function UserEdit(props: { ctx: Ctx }) {
           variant="primary"
           onClick={() => {
             if (bio.length > 200) {
-              setError("个人说明超出 200 字，未保存。");
+              setError("我想说超出 200 字，未保存。");
               return;
             }
-            props.ctx.open("u-mine", "已保存。身份标记为「用户已修改」。管理人员仍可更正这三项，更正后标记改回未修改。标记为已修改期间，导入不再覆盖这三项。手机号仍随批量导入更新。");
+            props.ctx.open("u-mine", "已保存。已记下修改时间。修改时间还在时，导入不再覆盖这三项。管理人员更正后会清空修改时间。手机号仍随批量导入更新。");
           }}
         >
           保存
@@ -2295,7 +2798,7 @@ function UserEdit(props: { ctx: Ctx }) {
 
 function UnclaimDialog(props: { ctx: Ctx }) {
   const theme = useHostTheme();
-  const label = props.ctx.pendingUnclaim === "wx" ? "微信支付 · 匿名捐款人" : "支付宝 · 张先生";
+  const label = props.ctx.pendingUnclaim === "wx" ? "微信支付 · 匿名捐赠人" : "支付宝 · 张先生";
   return (
     <div
       style={{
@@ -2318,8 +2821,8 @@ function UnclaimDialog(props: { ctx: Ctx }) {
         }}
       >
         <Stack gap={8}>
-          <Text weight="semibold">解除绑定</Text>
-          <Text size="small">确认解除「{label}」？只影响当前手机号。身份、其他认领、善款及其项目都还在。</Text>
+          <Text weight="semibold">解绑</Text>
+          <Text size="small">确认解绑「{label}」？只影响当前手机号。身份、其他认领、善款及其项目都还在。</Text>
           <Row gap={8} justify="end">
             <Button variant="ghost" onClick={() => props.ctx.setPendingUnclaim("")}>取消</Button>
             <Button
@@ -2330,7 +2833,7 @@ function UnclaimDialog(props: { ctx: Ctx }) {
                 props.ctx.setPendingUnclaim("");
               }}
             >
-              确认解除
+              确认解绑
             </Button>
           </Row>
         </Stack>
@@ -2341,7 +2844,6 @@ function UnclaimDialog(props: { ctx: Ctx }) {
 
 function GiftDesktopTable(props: { rows: Gift[]; ctx: Ctx }) {
   const theme = useHostTheme();
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const cell = {
     padding: "8px 6px",
@@ -2354,8 +2856,8 @@ function GiftDesktopTable(props: { rows: Gift[]; ctx: Ctx }) {
     fontSize: 13,
     color: theme.text.primary,
   };
-  const headers = ["善款编号", "金额", "捐款身份姓名", "日期", "项目", ""];
-  const widths = ["16%", "12%", "18%", "14%", "16%", "24%"];
+  const headers = ["订单编号", "商品", "捐赠人", "金额", "日期", "项目", ""];
+  const widths = ["22%", "12%", "14%", "12%", "12%", "14%", "14%"];
   return (
     <table style={{ width: "100%", maxWidth: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
       <colgroup>
@@ -2369,34 +2871,28 @@ function GiftDesktopTable(props: { rows: Gift[]; ctx: Ctx }) {
         </tr>
       </thead>
       <tbody>
-        {props.rows.flatMap((gift) => {
-          const shown = Boolean(open[gift.id]);
+        {props.rows.map((gift) => {
           const projectId = giftProjectId(gift.projectId, gone);
-          const project = projectId ? (projectById(projectId)?.name ?? "—") : "—";
-          const main = (
+          const project = projectId ? projectById(projectId) : undefined;
+          return (
             <tr key={gift.id}>
-              <td style={cell}>{gift.no}</td>
+              <td style={cell}>{gift.order}</td>
+              <td style={cell}>{productName(gift)}</td>
+              <td style={cell}>
+                <CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{publicName(gift, true)}</CellLink>
+              </td>
               <td style={cell}>{yuan(gift.amount)}</td>
-              <td style={cell}>{publicName(gift)}</td>
               <td style={cell}>{gift.date}</td>
-              <td style={cell}>{project}</td>
+              <td style={cell}>
+                {project ? <CellLink onClick={() => props.ctx.showAdminProject(project.id)}>{project.name}</CellLink> : "—"}
+              </td>
               <td style={{ ...cell, textAlign: "right" }}>
                 <Row gap={6} justify="end" style={{ flexWrap: "nowrap" }}>
-                  <Button variant="ghost" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => setOpen((prev) => ({ ...prev, [gift.id]: !prev[gift.id] }))}>{shown ? "收起" : "展开"}</Button>
-                  <Button variant="ghost" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>打开身份</Button>
                   <Button variant="secondary" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => props.ctx.openGift(gift.id, "a-void")}>作废</Button>
                 </Row>
               </td>
             </tr>
           );
-          if (!shown) return [main];
-          return [main, (
-            <tr key={`${gift.id}-more`}>
-              <td colSpan={6} style={cell}>
-                <Text size="small" tone="secondary">捐款平台 {gift.platform} · 订单编号 {gift.order} · 备注 {gift.remark || "无"}</Text>
-              </td>
-            </tr>
-          )];
         })}
       </tbody>
     </table>
@@ -2404,47 +2900,51 @@ function GiftDesktopTable(props: { rows: Gift[]; ctx: Ctx }) {
 }
 
 function GiftMobileCard(props: { gift: Gift; ctx: Ctx }) {
-  const [open, setOpen] = useState(false);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const gift = props.gift;
   const projectId = giftProjectId(gift.projectId, gone);
-  const project = projectId ? (projectById(projectId)?.name ?? "—") : "—";
+  const project = projectId ? projectById(projectId) : undefined;
   return (
-    <RecordCard
-      name={`${yuan(gift.amount)} ${publicName(gift)}`}
-      date={gift.date}
-      action={
-        <>
-          <Button variant="ghost" onClick={() => setOpen((value) => !value)}>{open ? "收起" : "展开"}</Button>
-          <Button variant="ghost" onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>打开身份</Button>
-          <Button variant="secondary" onClick={() => props.ctx.openGift(gift.id, "a-void")}>作废</Button>
-        </>
-      }
-    >
-      <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.no}</Text>
-      <Text size="small" tone="secondary">{project === "—" ? "尚未安排" : project}</Text>
-      {open ? (
-        <>
-          <Text size="small" tone="secondary">{gift.platform} {gift.order}</Text>
-          <Text size="small" tone="secondary">{gift.remark || "无"}</Text>
-        </>
-      ) : null}
-    </RecordCard>
+    <SwipeAction label="作废" onAction={() => props.ctx.openGift(gift.id, "a-void")}>
+      <RecordCard
+        name={yuan(gift.amount)}
+        aside={<CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{publicName(gift, true)}</CellLink>}
+        date={gift.date}
+      >
+        <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.order} · {productName(gift)}</Text>
+        {project ? (
+          <CellLink onClick={() => props.ctx.showAdminProject(project.id)}>{project.name}</CellLink>
+        ) : (
+          <Text size="small" tone="secondary">尚未安排</Text>
+        )}
+      </RecordCard>
+    </SwipeAction>
   );
 }
 
 function AdminGifts(props: { ctx: Ctx }) {
-  const fields: QueryField[] = [
-    { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
-    { id: "pid", label: "捐款身份平台 ID", kind: "key", placeholder: "捐款身份平台 ID" },
-    { id: "who", label: "捐款身份姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
-    { id: "arrange", label: "项目", kind: "category", options: ["全部", "已安排", "尚未安排"] },
-    { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
-    { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
-  ];
+  const wide = props.ctx.adminWide;
+  const fields: QueryField[] = wide
+    ? [
+      { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
+      { id: "arrange", label: "是否绑定项目", kind: "category", options: ["全部", "已绑定", "未绑定"] },
+      { id: "pid", label: "捐款人 ID", kind: "other", placeholder: "捐款人 ID" },
+      { id: "who", label: "捐款人姓名/手机号", kind: "other", placeholder: "姓名或手机号" },
+      { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+    ]
+    : [
+      { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
+      { id: "arrange", label: "是否绑定项目", kind: "category", choices: "radio", options: ["全部", "已绑定", "未绑定"] },
+      { id: "pid", label: "捐款人 ID", kind: "other", placeholder: "捐款人 ID" },
+      { id: "who", label: "捐款人姓名/手机号", kind: "other", placeholder: "姓名或手机号" },
+      { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+      { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+    ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const arrange = query.arrange ?? "全部";
   const order = queryText(query, "order");
@@ -2452,42 +2952,64 @@ function AdminGifts(props: { ctx: Ctx }) {
   const who = queryText(query, "who");
   const list = keptGifts(props.ctx.goneGifts).filter((gift) => {
     const projectId = giftProjectId(gift.projectId, gone);
-    if (arrange === "已安排" && !projectId) return false;
-    if (arrange === "尚未安排" && projectId) return false;
+    if ((arrange === "已安排" || arrange === "已绑定") && !projectId) return false;
+    if ((arrange === "尚未安排" || arrange === "未绑定") && projectId) return false;
     if (order && !hasText(gift.order, order)) return false;
     if (pid && !hasText(gift.pid, pid)) return false;
-    if (who && !containsQuery(who, [publicName(gift), gift.display, gift.phone, gift.mask])) return false;
+    if (who && !containsQuery(who, [publicName(gift, true), gift.display, gift.phone, gift.mask])) return false;
     return inDates(gift.date, queryText(query, "from"), queryText(query, "to"));
   }).slice().sort((a, b) => b.date.localeCompare(a.date));
-  const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
+  const rows = takePage(list, page, !wide, pageSize);
+  const actions = (
+    <Row justify="end" gap={8} wrap>
+      <Text size="small" tone="tertiary">善款由商店支付生成，这里只查询和作废。</Text>
+    </Row>
+  );
+  const queryForm = (
+    <QueryForm
+      key={wide ? "desk" : "phone"}
+      wide={wide}
+      showFold
+      fields={fields}
+      onApply={(next) => { setQuery(next); setPage(1); }}
+    />
+  );
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            <Notice text={props.ctx.notice} />
+            {list.length === 0 ? <Text tone="secondary">没有符合条件的善款。</Text> : null}
+            {rows.map((gift) => (
+              <GiftMobileCard key={gift.id} gift={gift} ctx={props.ctx} />
+            ))}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+          </Stack>
+        </div>
+        <Stack gap={8}>
+          <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+            {queryForm}
+          </QueryDock>
+          {actions}
+        </Stack>
+      </div>
+    );
+  }
   return (
     <Stack gap={10}>
       <Notice text={props.ctx.notice} />
-      <Row justify="end" gap={8} wrap>
-        <Button variant="secondary" onClick={() => props.ctx.open("a-void-batch")}>批量作废</Button>
-        <Button variant="secondary" onClick={() => props.ctx.open("a-import")}>批量导入</Button>
-        <Button variant="primary" onClick={() => props.ctx.open("a-entry")}>新建善款</Button>
-      </Row>
-      <QueryForm
-        wide={props.ctx.adminWide}
-        showFold
-        fields={fields}
-        onApply={(next) => { setQuery(next); setPage(1); }}
-      />
+      {actions}
+      {queryForm}
       {list.length === 0 ? <Text tone="secondary">没有符合条件的善款。</Text> : null}
-      {props.ctx.adminWide ? (
-        <GiftDesktopTable rows={rows} ctx={props.ctx} />
-      ) : rows.map((gift) => (
-        <GiftMobileCard key={gift.id} gift={gift} ctx={props.ctx} />
-      ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
+      <GiftDesktopTable rows={rows} ctx={props.ctx} />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
     </Stack>
   );
 }
 
 function VoidedDesktopTable(props: { rows: { gift: Gift; at: string; reason: string }[]; ctx: Ctx }) {
   const theme = useHostTheme();
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const cell = {
     padding: "8px 6px",
     borderBottom: `1px solid ${theme.stroke.tertiary}`,
@@ -2499,48 +3021,36 @@ function VoidedDesktopTable(props: { rows: { gift: Gift; at: string; reason: str
     fontSize: 13,
     color: theme.text.primary,
   };
-  const headers = ["善款编号", "金额", "捐款身份姓名", "日期", "作废时间", ""];
-  const widths = ["16%", "12%", "20%", "14%", "18%", "20%"];
+  const headers = ["订单编号", "商品", "捐赠人", "金额", "日期", "作废时间", "作废原因"];
+  const widths = ["18%", "10%", "12%", "10%", "12%", "16%", "22%"];
   return (
     <table style={{ width: "100%", maxWidth: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
       <colgroup>
-        {widths.map((width, index) => <col key={headers[index] || "ops"} style={{ width }} />)}
+        {widths.map((width, index) => <col key={headers[index]} style={{ width }} />)}
       </colgroup>
       <thead>
         <tr>
           {headers.map((header) => (
-            <th key={header || "ops"} style={{ ...cell, color: theme.text.tertiary, fontWeight: 600, fontSize: 12, textAlign: header ? "left" : "right" }}>{header}</th>
+            <th key={header} style={{ ...cell, color: theme.text.tertiary, fontWeight: 600, fontSize: 12 }}>{header}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {props.rows.flatMap((row) => {
+        {props.rows.map((row) => {
           const gift = row.gift;
-          const shown = Boolean(open[gift.id]);
-          const remark = voidedRemark(gift.remark, row.reason);
-          const main = (
+          return (
             <tr key={gift.id}>
-              <td style={cell}>{gift.no}</td>
+              <td style={cell}>{gift.order}</td>
+              <td style={cell}>{productName(gift)}</td>
+              <td style={cell}>
+                <CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{publicName(gift, true)}</CellLink>
+              </td>
               <td style={cell}>{yuan(gift.amount)}</td>
-              <td style={cell}>{publicName(gift)}</td>
               <td style={cell}>{gift.date}</td>
               <td style={cell}>{row.at}</td>
-              <td style={{ ...cell, textAlign: "right" }}>
-                <Row gap={6} justify="end" wrap>
-                  <Button variant="ghost" onClick={() => setOpen((prev) => ({ ...prev, [gift.id]: !prev[gift.id] }))}>{shown ? "收起" : "展开"}</Button>
-                  <Button variant="ghost" onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>打开身份</Button>
-                </Row>
-              </td>
+              <td style={cell}>{voidedRemark(row.reason)}</td>
             </tr>
           );
-          if (!shown) return [main];
-          return [main, (
-            <tr key={`${gift.id}-more`}>
-              <td colSpan={6} style={cell}>
-                <Text size="small" tone="secondary">捐款平台 {gift.platform} · 订单编号 {gift.order} · 备注 {remark}</Text>
-              </td>
-            </tr>
-          )];
         })}
       </tbody>
     </table>
@@ -2548,37 +3058,26 @@ function VoidedDesktopTable(props: { rows: { gift: Gift; at: string; reason: str
 }
 
 function VoidedMobileCard(props: { gift: Gift; at: string; reason: string; ctx: Ctx }) {
-  const [open, setOpen] = useState(false);
   const gift = props.gift;
-  const remark = voidedRemark(gift.remark, props.reason);
   return (
     <RecordCard
-      name={`${yuan(gift.amount)} ${publicName(gift)}`}
+      name={yuan(gift.amount)}
+      aside={<CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{publicName(gift, true)}</CellLink>}
       date={gift.date}
-      action={
-        <>
-          <Button variant="ghost" onClick={() => setOpen((value) => !value)}>{open ? "收起" : "展开"}</Button>
-          <Button variant="ghost" onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>打开身份</Button>
-        </>
-      }
     >
-      <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.no}</Text>
+      <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.order} · {productName(gift)}</Text>
       <Text size="small" tone="secondary">作废时间 {props.at}</Text>
-      {open ? (
-        <>
-          <Text size="small" tone="secondary">{gift.platform} {gift.order}</Text>
-          <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{remark}</Text>
-        </>
-      ) : null}
+      <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{voidedRemark(props.reason)}</Text>
     </RecordCard>
   );
 }
 
 function AdminVoided(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const fields: QueryField[] = [
     { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
-    { id: "pid", label: "捐款身份平台 ID", kind: "key", placeholder: "捐款身份平台 ID" },
-    { id: "who", label: "捐款身份姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
+    { id: "pid", label: "捐款人平台 ID", kind: "other", placeholder: "捐款人平台 ID" },
+    { id: "who", label: "捐款人姓名/手机号", kind: "other", placeholder: "姓名或手机号" },
     { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
     { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
     { id: "voidFrom", label: "作废日期起", kind: "time", placeholder: "YYYY-MM-DD" },
@@ -2587,6 +3086,7 @@ function AdminVoided(props: { ctx: Ctx }) {
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("voided-page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const order = queryText(query, "order");
   const pid = queryText(query, "pid");
   const who = queryText(query, "who");
@@ -2595,28 +3095,47 @@ function AdminVoided(props: { ctx: Ctx }) {
     if (!gift) return [];
     if (order && !hasText(gift.order, order)) return [];
     if (pid && !hasText(gift.pid, pid)) return [];
-    if (who && !containsQuery(who, [publicName(gift), gift.display, gift.phone, gift.mask])) return [];
+    if (who && !containsQuery(who, [publicName(gift, true), gift.display, gift.phone, gift.mask])) return [];
     if (!inDates(gift.date, queryText(query, "from"), queryText(query, "to"))) return [];
     if (!inDates(mark.at.slice(0, 10), queryText(query, "voidFrom"), queryText(query, "voidTo"))) return [];
     return [{ gift, at: mark.at, reason: mark.reason }];
   }).sort((a, b) => b.at.localeCompare(a.at));
-  const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
+  const rows = takePage(list, page, !wide, pageSize);
+  const queryForm = (
+    <QueryForm
+      key={wide ? "desk" : "phone"}
+      wide={wide}
+      showFold
+      fields={fields}
+      onApply={(next) => { setQuery(next); setPage(1); }}
+    />
+  );
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            <Notice text={props.ctx.notice} />
+            {list.length === 0 ? <Text tone="secondary">没有符合条件的作废善款。</Text> : null}
+            {rows.map((row) => (
+              <VoidedMobileCard key={row.gift.id} gift={row.gift} at={row.at} reason={row.reason} ctx={props.ctx} />
+            ))}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+          </Stack>
+        </div>
+        <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+          {queryForm}
+        </QueryDock>
+      </div>
+    );
+  }
   return (
     <Stack gap={10}>
       <Notice text={props.ctx.notice} />
-      <QueryForm
-        wide={props.ctx.adminWide}
-        showFold
-        fields={fields}
-        onApply={(next) => { setQuery(next); setPage(1); }}
-      />
+      {queryForm}
       {list.length === 0 ? <Text tone="secondary">没有符合条件的作废善款。</Text> : null}
-      {props.ctx.adminWide ? (
-        <VoidedDesktopTable rows={rows} ctx={props.ctx} />
-      ) : rows.map((row) => (
-        <VoidedMobileCard key={row.gift.id} gift={row.gift} at={row.at} reason={row.reason} ctx={props.ctx} />
-      ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
+      <VoidedDesktopTable rows={rows} ctx={props.ctx} />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
     </Stack>
   );
 }
@@ -2658,7 +3177,7 @@ function PersonStepPager(props: { page: number; total: number; pageSize: number;
   );
   return (
     <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", alignItems: "center", width: "100%", gap: 8 }}>
-      <span style={{ marginRight: "auto", whiteSpace: "nowrap", fontSize: 13, color: theme.text.secondary }}>共 {props.total} 条 · 第 {page} / {pages} 页</span>
+      <span style={{ marginRight: "auto", whiteSpace: "nowrap", fontSize: 13, color: theme.text.secondary }}>第 {page} / {pages} 页</span>
       {step("上一页", page - 1, page > 1)}
       {step("下一页", page + 1, page < pages)}
     </div>
@@ -2675,24 +3194,55 @@ function PersonQuery(props: {
   allowCreate?: boolean;
   foldAdd?: boolean;
   recent?: boolean;
+  noun?: string;
+  contact?: boolean;
+  hideForm?: boolean;
+  query?: Record<string, string> | null;
+  onQuery?: (values: Record<string, string>) => void;
+  addOpen?: boolean;
+  onAddOpen?: (open: boolean) => void;
 }) {
   const theme = useHostTheme();
-  const fields: QueryField[] = [
-    { id: "id", label: "唯一 ID", kind: "key", placeholder: "唯一 ID" },
-    { id: "name", label: "姓名", kind: "name", placeholder: "姓名" },
-  ];
-  const [query, setQuery] = useState<Record<string, string> | null>(null);
+  const contact = Boolean(props.contact);
+  const fields: QueryField[] = contact
+    ? [
+      { id: "no", label: "编号", kind: "name", placeholder: "编号" },
+      { id: "who", label: "姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
+    ]
+    : [
+      { id: "id", label: "唯一 ID", kind: "key", placeholder: "唯一 ID" },
+      { id: "name", label: "姓名", kind: "name", placeholder: "姓名" },
+    ];
+  const [localQuery, setLocalQuery] = useState<Record<string, string> | null>(null);
+  const query = props.query !== undefined ? props.query : localQuery;
+  const applyQuery = (next: Record<string, string>) => {
+    if (props.onQuery) props.onQuery(next);
+    else setLocalQuery(next);
+  };
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
-  const [addOpen, setAddOpen] = useState(false);
+  const [localAddOpen, setLocalAddOpen] = useState(false);
+  const addOpen = props.addOpen ?? localAddOpen;
+  const setAddOpen = (next: boolean | ((open: boolean) => boolean)) => {
+    const value = typeof next === "function" ? next(addOpen) : next;
+    if (props.onAddOpen) props.onAddOpen(value);
+    else setLocalAddOpen(value);
+  };
   const exclude = new Set(props.excludeIds ?? []);
   const pickedPeople = PEOPLE.filter((person) => props.picked.includes(person.id));
-  const name = queryText(query ?? {}, "name");
-  const idNo = queryText(query ?? {}, "id");
-  const active = Boolean(name || idNo);
+  const no = queryText(query ?? {}, contact ? "no" : "id");
+  const who = queryText(query ?? {}, contact ? "who" : "name");
+  const active = Boolean(no || who);
   const browsing = Boolean(props.recent) && !active;
   const matched = query && active
-    ? PEOPLE.filter((person) => hasText(person.name, name) && (!idNo || containsQuery(idNo, [person.idNo, person.mask])))
+    ? PEOPLE.filter((person) => {
+      if (contact) {
+        const noOk = !no || containsQuery(no, [person.idNo, person.mask]);
+        const whoOk = !who || hasText(person.name, who) || hasText(person.phone ?? "", who) || hasText(person.phoneMask ?? "", who);
+        return noOk && whoOk;
+      }
+      return hasText(person.name, who) && (!no || containsQuery(no, [person.idNo, person.mask]));
+    })
     : [];
   const byUpdated = (list: Person[]) => list.slice().sort((a, b) => b.updated.localeCompare(a.updated));
   const pool = PEOPLE.filter((person) => !props.picked.includes(person.id) && !exclude.has(person.id));
@@ -2702,63 +3252,77 @@ function PersonQuery(props: {
       ? byUpdated(pool)
       : [];
   const blocked = matched.filter((person) => props.picked.includes(person.id) || exclude.has(person.id));
+  useEffect(() => { setPage(1); }, [no, who]);
+  const noun = props.noun ?? "受益人";
   const showQuery = !props.foldAdd || addOpen;
+  const hint = contact
+    ? "尚未加入本项目的档案按更新时间倒序。桌面每页 10 条。移动端滑到底继续加载。也可按编号或姓名/手机号查询。"
+    : props.recent
+      ? "尚未加入本项目的档案按更新时间倒序分页。桌面每页 10 条，移动每页 5 条。也可按姓名或唯一 ID 查询。"
+      : "按姓名或唯一 ID 查询后添加。打开页面时不列出全部档案。";
+  const phoneNode = (person: Person) => person.phone && person.phoneMask
+    ? <Reveal key={`${person.id}-phone`} mask={person.phoneMask} full={person.phone} />
+    : "—";
+  const noNode = (person: Person) => <Reveal key={`${person.id}-no`} mask={person.mask} full={person.idNo} />;
   const mobileSize = 5;
   const mobilePages = Math.max(1, Math.ceil(hits.length / mobileSize));
   const mobilePage = Math.min(Math.max(1, page), mobilePages);
-  const mobileHits = hits.slice((mobilePage - 1) * mobileSize, mobilePage * mobileSize);
+  const mobileHits = contact
+    ? takePage(hits, page, true)
+    : hits.slice((mobilePage - 1) * mobileSize, mobilePage * mobileSize);
   return (
     <Stack gap={8}>
-      <Text size="small" weight="semibold">受益人</Text>
-      {props.foldAdd ? null : (
-        <Text size="small" tone="secondary">
-          {props.recent ? "尚未加入本项目的档案按更新时间倒序分页。桌面每页 10 条，移动每页 5 条。也可按姓名或唯一 ID 查询。" : "按姓名或唯一 ID 查询后添加。打开页面时不列出全部档案。"}
-        </Text>
-      )}
-      {props.ctx.adminWide && props.foldAdd && pickedPeople.length > 0 ? (
+      <Text size="small" weight="semibold">{noun}</Text>
+      {props.foldAdd ? null : <Text size="small" tone="secondary">{hint}</Text>}
+      {props.ctx.adminWide && pickedPeople.length > 0 ? (
         <Table
-          headers={["姓名", "唯一 ID", "备注", ""]}
-          columnAlign={["left", "left", "left", "right"]}
+          headers={contact ? ["姓名", "编号", "手机号", "备注", ""] : ["姓名", "唯一 ID", "备注", ""]}
+          columnAlign={contact ? ["left", "left", "left", "left", "right"] : ["left", "left", "left", "right"]}
           rows={pickedPeople.map((person) => {
             const locked = props.lockedId === person.id;
-            return [
-              person.name,
-              person.mask,
-              person.note || "无",
-              locked ? <Text key={`${person.id}-lock`} size="small" tone="secondary">本次不能移除</Text> : <Button key={`${person.id}-rm`} variant="ghost" onClick={() => props.onRemove(person.id)}>移除</Button>,
-            ];
+            const action = locked
+              ? <Text key={`${person.id}-lock`} size="small" tone="secondary">本次不能移除</Text>
+              : <Button key={`${person.id}-rm`} variant="ghost" onClick={() => props.onRemove(person.id)}>移除</Button>;
+            return contact
+              ? [person.name, noNode(person), phoneNode(person), person.note || "无", action]
+              : [person.name, person.mask, person.note || "无", action];
           })}
           striped
         />
       ) : null}
-      {props.ctx.adminWide && props.foldAdd ? null : pickedPeople.map((person, index) => {
+      {props.ctx.adminWide ? null : pickedPeople.map((person, index) => {
         const locked = props.lockedId === person.id;
         const lastBeforeAdd = props.foldAdd && index === pickedPeople.length - 1;
-        if (!props.ctx.adminWide) {
-          return (
-            <div key={person.id} style={{ padding: "8px 0", borderBottom: lastBeforeAdd ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
-              <Row justify="space-between" align="center" gap={8} style={{ flexWrap: "nowrap" }}>
-                <Row gap={8} align="center" style={{ flexWrap: "nowrap", flex: 1, minWidth: 0 }}>
-                  <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
-                  <Text as="span" size="small" tone="secondary" style={{ whiteSpace: "nowrap" }}>{person.mask}</Text>
+        if (contact) {
+          const card = (
+            <div style={{ padding: "8px 0", borderBottom: lastBeforeAdd ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
+              <Stack gap={4}>
+                <Row gap={8} align="center">
+                  <Text as="span" weight="semibold">{person.name}</Text>
+                  {phoneNode(person)}
                 </Row>
-                {locked ? null : <Button variant="ghost" onClick={() => props.onRemove(person.id)}>移除</Button>}
-              </Row>
-              <Text size="small" tone="secondary">{person.note || "无"}</Text>
-              {locked ? <Text size="small" tone="secondary">本次不能移除</Text> : null}
+                <div style={{ textAlign: "left" }}>{noNode(person)}</div>
+                <Text size="small" tone="secondary">{person.note || "无"}</Text>
+                {locked ? <Text size="small" tone="secondary">本次不能移除</Text> : null}
+              </Stack>
             </div>
+          );
+          return locked ? <div key={person.id}>{card}</div> : (
+            <SwipeAction key={person.id} label="移除" onAction={() => props.onRemove(person.id)}>{card}</SwipeAction>
           );
         }
         return (
-          <RecordCard
-            key={person.id}
-            name={person.name}
-            line={lastBeforeAdd ? false : undefined}
-            action={locked ? undefined : <Button variant="ghost" onClick={() => props.onRemove(person.id)}>移除</Button>}
-          >
-            <Text size="small" tone="secondary">{person.mask}{locked ? " · 本次不能移除" : ""}</Text>
+          <div key={person.id} style={{ padding: "8px 0", borderBottom: lastBeforeAdd ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
+            <Row justify="space-between" align="center" gap={8} style={{ flexWrap: "nowrap" }}>
+              <Row gap={8} align="center" style={{ flexWrap: "nowrap", flex: 1, minWidth: 0 }}>
+                <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
+                <Text as="span" size="small" tone="secondary" style={{ whiteSpace: "nowrap" }}>{person.mask}</Text>
+              </Row>
+              {locked ? null : <Button variant="ghost" onClick={() => props.onRemove(person.id)}>移除</Button>}
+            </Row>
             <Text size="small" tone="secondary">{person.note || "无"}</Text>
-          </RecordCard>
+            {locked ? <Text size="small" tone="secondary">本次不能移除</Text> : null}
+          </div>
         );
       })}
       {props.foldAdd ? (
@@ -2779,64 +3343,77 @@ function PersonQuery(props: {
             fontSize: 13,
           }}
         >
-          {addOpen ? "收起添加受益人" : "添加受益人"}
+          {addOpen ? `收起添加${noun}` : `添加${noun}`}
         </button>
       ) : null}
       {showQuery ? (
         <Stack gap={8}>
-          {props.foldAdd ? (
-            <Text size="small" tone="secondary">
-              {props.recent ? "尚未加入本项目的档案按更新时间倒序分页。桌面每页 10 条，移动每页 5 条。也可按姓名或唯一 ID 查询。" : "按姓名或唯一 ID 查询后添加。打开时不列出全部档案。"}
-            </Text>
-          ) : null}
-          <QueryForm
-            wide={props.ctx.adminWide}
-            fields={fields}
-            onApply={(next) => {
-              setQuery(next);
-              setPage(1);
-            }}
-          />
-          {query && !active && !props.recent ? <Text size="small" tone="secondary">请输入姓名或唯一 ID 后再查询。</Text> : null}
-          {active && hits.length === 0 && blocked.length === 0 ? <Text size="small" tone="secondary">没有匹配的受益人。</Text> : null}
+          {props.foldAdd ? <Text size="small" tone="secondary">{hint}</Text> : null}
+          {props.hideForm ? null : (
+            <QueryForm
+              wide={props.ctx.adminWide}
+              fields={fields}
+              onApply={(next) => {
+                applyQuery(next);
+                setPage(1);
+              }}
+            />
+          )}
+          {query && !active && !props.recent ? <Text size="small" tone="secondary">{contact ? "请输入编号或姓名/手机号后再查询。" : "请输入姓名或唯一 ID 后再查询。"}</Text> : null}
+          {active && hits.length === 0 && blocked.length === 0 ? <Text size="small" tone="secondary">{`没有匹配的${noun}。`}</Text> : null}
           {active && hits.length === 0 && blocked.length > 0 ? (
             <Text size="small" tone="secondary">
-              {blocked.every((person) => props.picked.includes(person.id)) ? "匹配的受益人已经添加。" : "匹配的受益人已在本项目中。"}
+              {blocked.every((person) => props.picked.includes(person.id)) ? `匹配的${noun}已经添加。` : `匹配的${noun}已在本项目中。`}
             </Text>
           ) : null}
           {hits.length > 0 && props.ctx.adminWide ? (
             <Table
-              headers={["姓名", "唯一 ID", "备注", ""]}
-              columnAlign={["left", "left", "left", "right"]}
-              rows={takePage(hits, page, false, pageSize).map((person) => [
-                person.name,
-                person.mask,
-                person.note || "无",
-                <Button key={`${person.id}-add`} variant="primary" onClick={() => props.onAdd(person.id)}>添加</Button>,
-              ])}
+              headers={contact ? ["姓名", "编号", "手机号", "备注", ""] : ["姓名", "唯一 ID", "备注", ""]}
+              columnAlign={contact ? ["left", "left", "left", "left", "right"] : ["left", "left", "left", "right"]}
+              rows={takePage(hits, page, false, pageSize).map((person) => (
+                contact
+                  ? [person.name, noNode(person), phoneNode(person), person.note || "无", <Button key={`${person.id}-add`} variant="primary" onClick={() => props.onAdd(person.id)}>添加</Button>]
+                  : [person.name, person.mask, person.note || "无", <Button key={`${person.id}-add`} variant="primary" onClick={() => props.onAdd(person.id)}>添加</Button>]
+              ))}
               striped
             />
           ) : null}
           {!props.ctx.adminWide ? mobileHits.map((person) => (
-            <div key={person.id} style={{ padding: "8px 0", borderBottom: props.foldAdd ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
-              <Row justify="space-between" align="center" gap={8} style={{ flexWrap: "nowrap" }}>
-                <Row gap={8} align="center" style={{ flexWrap: "nowrap", flex: 1, minWidth: 0 }}>
-                  <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
-                  <Text as="span" size="small" tone="secondary" style={{ whiteSpace: "nowrap" }}>{person.mask}</Text>
+            contact ? (
+              <div key={person.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0" }}>
+                <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+                  <Row gap={8} align="center">
+                    <Text as="span" weight="semibold">{person.name}</Text>
+                    {phoneNode(person)}
+                  </Row>
+                  <div style={{ textAlign: "left" }}>{noNode(person)}</div>
+                  <Text size="small" tone="secondary">{person.note || "无"}</Text>
+                </Stack>
+                <Button variant="primary" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => props.onAdd(person.id)}>添加</Button>
+              </div>
+            ) : (
+              <div key={person.id} style={{ padding: "8px 0", borderBottom: props.foldAdd ? "none" : `1px solid ${theme.stroke.tertiary}` }}>
+                <Row justify="space-between" align="center" gap={8} style={{ flexWrap: "nowrap" }}>
+                  <Row gap={8} align="center" style={{ flexWrap: "nowrap", flex: 1, minWidth: 0 }}>
+                    <Text as="span" weight="semibold" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{person.name}</Text>
+                    <Text as="span" size="small" tone="secondary" style={{ whiteSpace: "nowrap" }}>{person.mask}</Text>
+                  </Row>
+                  <Button variant="primary" onClick={() => props.onAdd(person.id)}>添加</Button>
                 </Row>
-                <Button variant="primary" onClick={() => props.onAdd(person.id)}>添加</Button>
-              </Row>
-              <Text size="small" tone="secondary">{person.note || "无"}</Text>
-            </div>
+                <Text size="small" tone="secondary">{person.note || "无"}</Text>
+              </div>
+            )
           )) : null}
           {hits.length > 0 && (active || browsing) ? (
             props.ctx.adminWide
               ? <Pager page={page} total={hits.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
-              : <PersonStepPager page={page} total={hits.length} pageSize={5} onPage={setPage} />
+              : contact
+                ? <Pager page={page} total={hits.length} onPage={setPage} infinite />
+                : <PersonStepPager page={page} total={hits.length} pageSize={5} onPage={setPage} />
           ) : null}
           {props.allowCreate && (PEOPLE.length === 0 || (active && hits.length === 0)) ? (
             <Row justify="end">
-              <Button variant="secondary" onClick={() => props.ctx.open("a-person-new")}>前往新建受益人</Button>
+              <Button variant="secondary" onClick={() => props.ctx.open("a-person-new")}>{`前往新建${noun}`}</Button>
             </Row>
           ) : null}
         </Stack>
@@ -2887,37 +3464,55 @@ function IdentityHitTable(props: { rows: Identity[]; onAdd: (id: string) => void
   );
 }
 
+function offlineOrderNo(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `XX${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+}
+
 function AdminEntry(props: { ctx: Ctx }) {
+  const carried = props.ctx.entrySeed;
+  const carriedId = carried ? `${carried.platform}|${carried.pid}` : "";
   const options = allIdentities();
+  if (carried && !options.some((item) => item.id === carriedId)) {
+    options.unshift({
+      id: carriedId,
+      no: donorNo(options.length + 1),
+      platform: carried.platform,
+      pid: carried.pid,
+      phone: carried.phone,
+      mask: carried.mask,
+      display: carried.display,
+      anon: carried.anon,
+      bio: carried.bio,
+      editedAt: "",
+    });
+  }
   const fields: QueryField[] = [
     { id: "pid", label: "平台用户 ID", kind: "key", placeholder: "平台用户 ID" },
-    { id: "name", label: "对外展示名", kind: "name", placeholder: "对外展示名" },
-    { id: "phone", label: "手机号", kind: "key", placeholder: "手机号" },
+    { id: "name", label: "捐款人姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
   ];
   const [query, setQuery] = useState<Record<string, string> | null>(null);
   const [hitPage, setHitPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
-  const [identityId, setIdentityId] = useState("");
+  const [identityId, setIdentityId] = useState(carriedId);
   const [amount, setAmount] = useState("100");
   const [date, setDate] = useState("2026-10-19");
   const [order, setOrder] = useState("4200001100202610190001");
-  const [remark, setRemark] = useState("");
   const [error, setError] = useState("");
   const picked = options.find((item) => item.id === identityId);
   const pid = queryText(query ?? {}, "pid");
   const display = queryText(query ?? {}, "name");
-  const phone = queryText(query ?? {}, "phone");
-  const active = Boolean(pid || display || phone);
+  const active = Boolean(pid || display);
   const hits = query && active ? options.filter((item) => {
     if (pid && !hasText(item.pid, pid)) return false;
-    if (display && !containsQuery(display, [item.display, identityLabel(item)])) return false;
-    if (phone && !containsQuery(phone, [item.phone, item.mask])) return false;
+    if (display && !containsQuery(display, [item.display, identityLabel(item), item.phone, item.mask])) return false;
     return true;
   }) : [];
   return (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open("a-gifts")}>返回</Button>
-      <Text size="small" tone="secondary">按平台用户 ID、手机号或展示名查询后添加一条已有身份。本页不列出全部身份，也不修改身份资料。没有身份时，先去创建。</Text>
+      <Text size="small" tone="secondary">按平台用户 ID 或捐款人姓名/手机号查询后添加一条已有身份。本页不列出全部身份，也不修改身份资料。没有身份时，先去创建。</Text>
       {picked ? (
         props.ctx.adminWide ? (
           <Row justify="space-between" align="center" style={{ flexWrap: "nowrap" }}>
@@ -2931,7 +3526,7 @@ function AdminEntry(props: { ctx: Ctx }) {
               <Text size="small" tone="secondary">{identityLabel(picked)} · {picked.mask || "未填写手机号"}</Text>
             </AdminLine>
             <Callout tone="info" title="所选身份（只读）">
-              {`${picked.anon ? "匿名" : "不匿名"} · 展示名 ${picked.display || "空"} · 个人说明 ${picked.bio || "空"} · 手机号 ${picked.mask || "未填写"}。保存只新增善款。`}
+              {`${picked.anon ? "匿名" : "不匿名"} · 姓名 ${picked.display || "空"} · 个人说明 ${picked.bio || "空"} · 手机号 ${picked.mask || "未填写"}。保存只新增善款。`}
             </Callout>
           </Stack>
         )
@@ -2939,7 +3534,7 @@ function AdminEntry(props: { ctx: Ctx }) {
         <Stack gap={8}>
           <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setHitPage(1); }} />
           {query && !active ? <Text size="small" tone="secondary">请输入查询条件后再查询。</Text> : null}
-          {active && hits.length === 0 ? <Text size="small" tone="secondary">没有匹配的捐款身份。</Text> : null}
+          {active && hits.length === 0 ? <Text size="small" tone="secondary">没有匹配的捐款人。</Text> : null}
           {hits.length > 0 && props.ctx.adminWide ? (
             <IdentityHitTable rows={takePage(hits, hitPage, false, pageSize)} onAdd={setIdentityId} />
           ) : null}
@@ -2960,7 +3555,11 @@ function AdminEntry(props: { ctx: Ctx }) {
       {props.ctx.adminWide ? null : <Divider />}
       {props.ctx.adminWide ? (
         <Stack gap={10}>
-          <Field label="订单编号" hint="必填，最长 64 个字符，全库唯一。创建后不能改。批量作废按它查找。">
+          <Field
+            label="订单编号"
+            hint="必填，最长 64 个字符，全库唯一。创建后不能改。批量作废按它查找。"
+            labelAction={<Button variant="secondary" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => setOrder(offlineOrderNo())}>生成线下编号</Button>}
+          >
             <TextInput value={order} onChange={setOrder} />
           </Field>
           <Grid columns={2} gap={10}>
@@ -2971,13 +3570,14 @@ function AdminEntry(props: { ctx: Ctx }) {
               <TextInput value={date} onChange={setDate} />
             </Field>
           </Grid>
-          <Field label="备注" hint="仅管理人员可见。">
-            <TextInput value={remark} onChange={setRemark} />
-          </Field>
         </Stack>
       ) : (
         <Stack gap={10}>
-          <Field label="订单编号" hint="必填，最长 64 个字符，全库唯一。创建后不能改。批量作废按它查找。">
+          <Field
+            label="订单编号"
+            hint="必填，最长 64 个字符，全库唯一。创建后不能改。批量作废按它查找。"
+            labelAction={<Button variant="secondary" style={{ whiteSpace: "nowrap", flex: "0 0 auto", width: "auto" }} onClick={() => setOrder(offlineOrderNo())}>生成线下编号</Button>}
+          >
             <TextInput value={order} onChange={setOrder} />
           </Field>
           <Field label="金额">
@@ -2986,19 +3586,16 @@ function AdminEntry(props: { ctx: Ctx }) {
           <Field label="捐款日期" hint="不得晚于 2026-10-19。">
             <TextInput value={date} onChange={setDate} />
           </Field>
-          <Field label="备注" hint="仅管理人员可见。">
-            <TextInput value={remark} onChange={setRemark} />
-          </Field>
         </Stack>
       )}
       {error ? <Callout tone="warning">{error}</Callout> : null}
       <Row gap={8} justify="end">
-        <Button variant="secondary" onClick={() => props.ctx.open("a-identity-new")}>去创建捐款身份</Button>
+        <Button variant="secondary" onClick={() => props.ctx.open("a-identity-new")}>去创建捐款人</Button>
         <Button
           variant="primary"
           onClick={() => {
             if (!picked) {
-              setError("请先选择已有捐款身份。未保存。");
+              setError("请先选择已有捐款人。未保存。");
               return;
             }
             const value = order.trim();
@@ -3024,15 +3621,15 @@ function AdminImport(props: { ctx: Ctx }) {
   const [step, setStep] = useState<"file" | "preview" | "done">("file");
   const [bad, setBad] = useState(false);
   const [note, setNote] = useState("");
-  const [, setImportFiles] = useCanvasState<BatchFile[]>("import-files", IMPORT_FILE_SEED);
+  const [, setImportFiles] = useCanvasState<BatchFile[]>("import-files-v2", IMPORT_FILE_SEED);
   if (step === "file") {
     return (
       <Stack gap={8}>
         <Button variant="ghost" onClick={() => props.ctx.open("a-gifts")}>返回</Button>
-        <Text size="small" tone="secondary">上传 Excel（.xlsx），单次最多 500 行。只读第一个工作表，第一行是表头。平台用户 ID、手机号、订单编号按文本填写。文件不含是否匿名、个人说明、备注。整批成功后，原文件存入「导入文档」的导入目录。</Text>
+        <Text size="small" tone="secondary">上传 Excel（.xlsx），单次最多 500 行。只读第一个工作表，第一行是表头。平台用户 ID、手机号、订单编号按文本填写。文件不含是否匿名、个人说明。整批成功后，原文件存入「导入文档」的导入目录。</Text>
         {props.ctx.adminWide ? (
           <Table
-            headers={["平台", "平台用户 ID", "对外展示名", "手机号", "金额", "捐款日期", "订单编号"]}
+            headers={["平台", "平台用户 ID", "姓名", "手机号", "金额", "捐款日期", "订单编号"]}
             rows={[
               ["微信支付", "oAbc123", "张三", "13800000000", "200", "2026-10-01", "4200001100202610010091"],
               ["支付宝", "2088xxxx", "", "13900000000", "500.50", "2026-10-02", "2026100222001400000092"],
@@ -3040,7 +3637,7 @@ function AdminImport(props: { ctx: Ctx }) {
             striped
           />
         ) : (
-          <Text size="small" tone="secondary">示例：微信支付，平台用户 ID oAbc123，展示名张三，手机号 13800000000，金额 200，日期 2026-10-01，订单编号 4200001100202610010091。</Text>
+          <Text size="small" tone="secondary">示例：微信支付，平台用户 ID oAbc123，姓名张三，手机号 13800000000，金额 200，日期 2026-10-01，订单编号 4200001100202610010091。</Text>
         )}
         {note ? <Text size="small">{note}</Text> : null}
         <Row gap={8} justify="end">
@@ -3071,16 +3668,16 @@ function AdminImport(props: { ctx: Ctx }) {
         <Table
           headers={["行", "身份处理", "结果"]}
           rows={[
-            ["2", "微信支付 oAbc123 已存在，用户未修改", "展示名将更新为「张三」。手机号将写入。匿名和个人说明不改。新增一笔尚未安排到项目的善款。"],
-            ["3", "支付宝 2088xxxx 已存在，用户已修改", "展示名本次不覆盖。手机号将写入。匿名和个人说明不改。只新增一笔善款。"],
+            ["2", "微信支付 oAbc123 已存在，还没有修改时间", "姓名将更新为「张三」。手机号将写入。匿名和个人说明不改。新增一笔尚未安排到项目的善款。"],
+            ["3", "支付宝 2088xxxx 已存在，已有修改时间", "姓名本次不覆盖。手机号将写入。匿名和个人说明不改。只新增一笔善款。"],
             ...(bad ? [["4", "平台用户 ID 为空，手机号 123，金额 -1，日期晚于今天", "第 4 行失败"]] as string[][] : []),
           ]}
           rowTone={bad ? [undefined, undefined, "danger"] : undefined}
           striped
         />
       ) : [
-        ["2", "微信支付 oAbc123 已存在，用户未修改", "展示名将更新为「张三」。手机号将写入。匿名和个人说明不改。新增一笔尚未安排到项目的善款。"],
-        ["3", "支付宝 2088xxxx 已存在，用户已修改", "展示名本次不覆盖。手机号将写入。匿名和个人说明不改。只新增一笔善款。"],
+        ["2", "微信支付 oAbc123 已存在，还没有修改时间", "姓名将更新为「张三」。手机号将写入。匿名和个人说明不改。新增一笔尚未安排到项目的善款。"],
+        ["3", "支付宝 2088xxxx 已存在，已有修改时间", "姓名本次不覆盖。手机号将写入。匿名和个人说明不改。只新增一笔善款。"],
         ...(bad ? [["4", "平台用户 ID 为空，手机号 123，金额 -1，日期晚于今天", "第 4 行失败"]] : []),
       ].map((row) => (
         <AdminLine key={row[0]}>
@@ -3089,12 +3686,12 @@ function AdminImport(props: { ctx: Ctx }) {
           <Text size="small" tone="secondary">{row[2]}</Text>
         </AdminLine>
       ))}
-      <Text size="small" tone="secondary">同一身份多行时，每行各生成一笔善款，并写入该行订单编号。用户未修改时，展示名以最后一行为准。手机号不论用户是否已修改，都以最后一条非空值为准。订单编号为空、超过 64 字、本批重复或与已有善款重复时，该行失败，整批不写入。</Text>
+      <Text size="small" tone="secondary">同一身份多行时，每行各生成一笔善款，并写入该行订单编号。还没有修改时间时，姓名以最后一行为准。手机号不论有没有修改时间，都以最后一条非空值为准。订单编号为空、超过 64 字、本批重复或与已有善款重复时，该行失败，整批不写入。</Text>
       {bad ? <Callout tone="danger" title="第 4 行">平台用户 ID 为空；手机号不是 11 位；金额须大于 0；日期不得晚于今天。确认写入不可用，整批不写入。</Callout> : null}
       <Row gap={8} justify="end">
         <Button variant="ghost" onClick={() => setStep("file")}>返回修改文件</Button>
         <Button variant="primary" disabled={bad} onClick={() => {
-          setImportFiles((prev) => [{ id: `imp-${prev.length + 1}`, name: "善款导入-20261019.xlsx", at: "2026-10-19 10:27", rows: 2 }, ...prev]);
+          setImportFiles((prev) => [{ id: `imp-${prev.length + 1}`, name: "善款导入-20261019.xlsx", at: "2026-10-19 10:27", rows: 2, kind: "善款导入" }, ...prev]);
           setStep("done");
         }}>确认写入</Button>
       </Row>
@@ -3111,40 +3708,49 @@ function AdminCorrect(props: { ctx: Ctx }) {
   );
 }
 
+function FactPairs(props: { pairs: [string, string][]; wide: boolean }) {
+  return (
+    <Grid columns={props.wide ? 2 : 1} gap={8}>
+      {props.pairs.map(([label, value]) => (
+        <Stack key={label} gap={2}>
+          <Text size="small" tone="tertiary">{label}</Text>
+          <Text size="small" style={{ overflowWrap: "anywhere" }}>{value}</Text>
+        </Stack>
+      ))}
+    </Grid>
+  );
+}
+
 function VoidGiftFacts(props: { g: Gift; wide: boolean }) {
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const projectId = giftProjectId(props.g.projectId, gone);
   const project = projectId ? projectById(projectId) : undefined;
-  const pairs: [string, string][] = [
-    ["善款编号", props.g.no],
-    ["订单编号", props.g.order],
-    ["金额", yuan(props.g.amount)],
-    ["捐款日期", props.g.date],
-    ["当前项目", project ? `${project.name} · ${project.no}` : "尚未安排"],
-    ["捐款平台", props.g.platform],
-    ["平台用户 ID", props.g.pid],
-    ["是否匿名", props.g.anon ? "匿名" : "不匿名"],
-    ["对外展示名", props.g.display || "空"],
-    ["身份手机号", props.g.phone || "未填写"],
-    ["用户已修改", props.g.userEdited ? `是 · ${props.g.editedAt}` : "否"],
-  ];
   return (
-    <Stack gap={8}>
-      <Grid columns={props.wide ? 2 : 1} gap={8}>
-        {pairs.map(([label, value]) => (
-          <Stack key={label} gap={2}>
-            <Text size="small" tone="tertiary">{label}</Text>
-            <Text size="small" style={{ overflowWrap: "anywhere" }}>{value}</Text>
-          </Stack>
-        ))}
-      </Grid>
-      <Stack gap={2}>
-        <Text size="small" tone="tertiary">个人说明</Text>
-        <Text size="small" style={{ overflowWrap: "anywhere" }}>{props.g.bio || "空"}</Text>
+    <Stack gap={16}>
+      <Stack gap={8}>
+        <Text weight="semibold">捐款人</Text>
+        <FactPairs
+          wide={props.wide}
+          pairs={[
+            ["捐款平台", props.g.platform],
+            ["平台用户 ID", props.g.pid],
+            ["姓名", props.g.display || "空"],
+            ["个人说明", props.g.bio || "空"],
+            ["身份手机号", props.g.phone || "未填写"],
+          ]}
+        />
       </Stack>
-      <Stack gap={2}>
-        <Text size="small" tone="tertiary">备注</Text>
-        <Text size="small" style={{ overflowWrap: "anywhere" }}>{props.g.remark || "无"}</Text>
+      <Stack gap={8}>
+        <Text weight="semibold">善款</Text>
+        <FactPairs
+          wide={props.wide}
+          pairs={[
+            ["订单编号", props.g.order],
+            ["金额", yuan(props.g.amount)],
+            ["捐款日期", props.g.date],
+            ["当前项目", project ? `${project.name} · ${project.no}` : "尚未安排"],
+          ]}
+        />
       </Stack>
     </Stack>
   );
@@ -3153,7 +3759,7 @@ function VoidGiftFacts(props: { g: Gift; wide: boolean }) {
 function AdminVoid(props: { ctx: Ctx }) {
   const raw = giftById(props.ctx.donationId);
   const edited = props.ctx.identityEdits[identityIdOf(raw)];
-  const g = edited ? { ...raw, anon: edited.anon, display: edited.display, bio: edited.bio, userEdited: false, editedAt: "" } : raw;
+  const g = edited ? { ...raw, anon: edited.anon, display: edited.display, bio: edited.bio, editedAt: "" } : raw;
   const [reason, setReason] = useState("");
   const [error, setError] = useState(false);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
@@ -3163,7 +3769,7 @@ function AdminVoid(props: { ctx: Ctx }) {
     return (
       <Stack gap={8}>
         <Button variant="ghost" onClick={() => props.ctx.open(props.ctx.giftBack)}>返回</Button>
-        <Callout tone="warning">这条善款已经作废，可以在「作废善款」里查看。</Callout>
+        <Callout tone="warning">这条善款已经作废，可以在「作废善款列表」里查看。</Callout>
       </Stack>
     );
   }
@@ -3171,11 +3777,11 @@ function AdminVoid(props: { ctx: Ctx }) {
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open(props.ctx.giftBack)}>返回</Button>
       <VoidGiftFacts g={g} wide={props.ctx.adminWide} />
-      <Text size="small">确认后从善款列表移出，记入「作废善款」，不再挂在项目上。作废时间取确认当时。作废原因写入这条作废记录的备注，原备注留在前面。</Text>
+      <Text size="small">确认后从善款列表移出，记入「作废善款列表」，不再挂在项目上。作废时间取确认当时。作废原因写入这条作废记录的备注。</Text>
       {project ? (
         <Callout tone="info" title="当前挂在项目上">{`确认后不再挂在「${project.name}」上，合计减去 ${yuan(g.amount)}。`}</Callout>
       ) : (
-        <Text size="small" tone="secondary">当前没有挂到项目。确认后记入「作废善款」。</Text>
+        <Text size="small" tone="secondary">当前没有挂到项目。确认后记入「作废善款列表」。</Text>
       )}
       <Field label="作废原因">
         <TextArea value={reason} onChange={setReason} rows={3} />
@@ -3205,7 +3811,7 @@ function AdminVoidBatch(props: { ctx: Ctx }) {
   const [step, setStep] = useState<"file" | "preview" | "done">("file");
   const [bad, setBad] = useState(false);
   const [note, setNote] = useState("");
-  const [, setVoidFiles] = useCanvasState<BatchFile[]>("void-files", VOID_FILE_SEED);
+  const [, setVoidFiles] = useCanvasState<BatchFile[]>("void-files-v2", VOID_FILE_SEED);
   if (step === "file") {
     return (
       <Stack gap={8}>
@@ -3234,12 +3840,12 @@ function AdminVoidBatch(props: { ctx: Ctx }) {
   if (step === "done") {
     return (
       <Stack gap={8}>
-        <Callout tone="success" title="本批已作废">2 行全部通过。这些善款已记入「作废善款」，不再挂在项目上。挂过项目的，项目合计已减去对应金额。作废原因写在各条备注里。原 Excel 已存入作废目录。任一行失败时不保存文件。</Callout>
-        <Text size="small">作废时间记在「作废善款」。公开页面和「我的」里看不到。身份记录还在。</Text>
+        <Callout tone="success" title="本批已作废">2 行全部通过。这些善款已记入「作废善款列表」，不再挂在项目上。挂过项目的，项目合计已减去对应金额。作废原因写在各条备注里。原 Excel 已存入作废目录。任一行失败时不保存文件。</Callout>
+        <Text size="small">作废时间记在「作废善款列表」。公开页面和「我的」里看不到。身份记录还在。</Text>
         <Row gap={8} justify="end">
           <Button variant="ghost" onClick={() => setStep("file")}>再作废一批</Button>
           <Button variant="secondary" onClick={() => props.ctx.open("a-files")}>查看导入文档</Button>
-          <Button variant="secondary" onClick={() => props.ctx.open("a-voided")}>查看作废善款</Button>
+          <Button variant="secondary" onClick={() => props.ctx.open("a-voided")}>查看作废善款列表</Button>
           <Button variant="primary" onClick={() => props.ctx.open("a-gifts")}>前往善款列表</Button>
         </Row>
       </Stack>
@@ -3253,16 +3859,16 @@ function AdminVoidBatch(props: { ctx: Ctx }) {
         <Table
           headers={["行", "订单编号", "结果"]}
           rows={[
-            ["2", "4200001100202610100003", "将记入「作废善款」，不挂项目。备注写入作废原因「重复录入」。"],
-            ["3", "2026100222001400000001", "将记入「作废善款」，不再挂在「秋季助学」上，合计减去 ¥500.50。备注写入作废原因「录错项目」。"],
+            ["2", "4200001100202610100003", "将记入「作废善款列表」，不挂项目。备注写入作废原因「重复录入」。"],
+            ["3", "2026100222001400000001", "将记入「作废善款列表」，不再挂在「秋季助学」上，合计减去 ¥500.50。备注写入作废原因「录错项目」。"],
             ...(bad ? [["4", "4200001100202610030005", "第 4 行失败"]] as string[][] : []),
           ]}
           rowTone={bad ? [undefined, undefined, "danger"] : undefined}
           striped
         />
       ) : [
-        ["2", "4200001100202610100003", "将记入「作废善款」，不挂项目。备注写入作废原因「重复录入」。"],
-        ["3", "2026100222001400000001", "将记入「作废善款」，不再挂在「秋季助学」上，合计减去 ¥500.50。备注写入作废原因「录错项目」。"],
+        ["2", "4200001100202610100003", "将记入「作废善款列表」，不挂项目。备注写入作废原因「重复录入」。"],
+        ["3", "2026100222001400000001", "将记入「作废善款列表」，不再挂在「秋季助学」上，合计减去 ¥500.50。备注写入作废原因「录错项目」。"],
         ...(bad ? [["4", "4200001100202610030005", "第 4 行失败"]] : []),
       ].map((row) => (
         <AdminLine key={row[0]}>
@@ -3278,7 +3884,7 @@ function AdminVoidBatch(props: { ctx: Ctx }) {
         <Button variant="primary" disabled={bad} onClick={() => {
           props.ctx.dropGift("sk3", "重复录入", "2026-10-19 10:27");
           props.ctx.dropGift("sk2", "录错项目", "2026-10-19 10:27");
-          setVoidFiles((prev) => [{ id: `void-${prev.length + 1}`, name: "善款作废-20261019.xlsx", at: "2026-10-19 10:27", rows: 2 }, ...prev]);
+          setVoidFiles((prev) => [{ id: `void-${prev.length + 1}`, name: "善款作废-20261019.xlsx", at: "2026-10-19 10:27", rows: 2, kind: "善款作废" }, ...prev]);
           setStep("done");
         }}>确认写入</Button>
       </Row>
@@ -3287,71 +3893,113 @@ function AdminVoidBatch(props: { ctx: Ctx }) {
 }
 
 function AdminIdentities(props: { ctx: Ctx }) {
-  const fields: QueryField[] = [
-    { id: "pid", label: "平台用户 ID", kind: "key", placeholder: "平台用户 ID" },
-    { id: "platform", label: "平台", kind: "category", options: ["全部", "微信支付", "支付宝"] },
-    { id: "phone", label: "手机号", kind: "other", placeholder: "手机号" },
-  ];
+  const wide = props.ctx.adminWide;
+  const fields: QueryField[] = wide
+    ? [
+      { id: "no", label: "编号", kind: "name", placeholder: "编号" },
+      { id: "platform", label: "平台", kind: "category", options: ["全部", "微信支付", "支付宝", "线下公益"] },
+      { id: "pid", label: "平台用户 ID", kind: "key", placeholder: "平台用户 ID" },
+      { id: "who", label: "姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
+    ]
+    : [
+      { id: "no", label: "编号", kind: "name", placeholder: "编号" },
+      { id: "platform", label: "平台", kind: "category", choices: "radio", options: ["全部", "微信支付", "支付宝", "线下公益"] },
+      { id: "pid", label: "平台用户 ID", kind: "other", placeholder: "平台用户 ID" },
+      { id: "who", label: "姓名/手机号", kind: "other", placeholder: "姓名或手机号" },
+    ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const platform = query.platform ?? "全部";
+  const no = queryText(query, "no");
   const pid = queryText(query, "pid");
-  const phone = queryText(query, "phone");
+  const who = queryText(query, "who");
   const list = allIdentities().map((item) => identityById(item.id, props.ctx.identityEdits)).filter((item) => {
     if (platform !== "全部" && item.platform !== platform) return false;
+    if (no && !hasText(item.no, no)) return false;
     if (pid && !hasText(item.pid, pid)) return false;
-    if (phone && !containsQuery(phone, [item.phone, item.mask])) return false;
+    if (who && !containsQuery(who, [item.display, item.phone, item.mask])) return false;
     return true;
   });
-  const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
+  const rows = takePage(list, page, !wide, pageSize);
+  const queryForm = <QueryForm key={wide ? "desk" : "phone"} wide={wide} syncFold={!wide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />;
+  const create = (
+    <Row justify="end">
+      <Button variant="primary" onClick={() => props.ctx.open("a-identity-new")}>创建捐款人</Button>
+    </Row>
+  );
+  const cards = rows.map((item) => {
+    const gifts = keptGifts(props.ctx.goneGifts).filter((gift) => identityIdOf(gift) === item.id);
+    const total = gifts.reduce((sum, gift) => sum + gift.amount, 0);
+    return (
+      <RecordCard
+        key={item.id}
+        name={item.display || "—"}
+        status={item.anon ? "匿名" : "不匿名"}
+        aside={(
+          <span onClick={(event: { stopPropagation: () => void }) => event.stopPropagation()}>
+            <Reveal mask={item.mask || "未填写"} full={item.phone} />
+          </span>
+        )}
+        onClick={() => props.ctx.showIdentity(item.id)}
+      >
+        <Text size="small" tone="secondary">{item.no}</Text>
+        <Text size="small" tone="secondary">{item.platform} · {item.pid}</Text>
+        <Text size="small" tone="secondary">捐款总额 {yuan(total)} · 捐款次数 {gifts.length}</Text>
+      </RecordCard>
+    );
+  });
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款人。</Text> : null}
+            {cards}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+            <Text size="small" tone="tertiary">尚无善款的身份也留在列表中。录入单笔善款按条件查询后添加身份。</Text>
+          </Stack>
+        </div>
+        <Stack gap={8}>
+          <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+            {queryForm}
+          </QueryDock>
+          {create}
+        </Stack>
+      </div>
+    );
+  }
   return (
     <Stack gap={8}>
-      <Row justify="end">
-        <Button variant="primary" onClick={() => props.ctx.open("a-identity-new")}>创建捐款身份</Button>
-      </Row>
-      <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款身份。</Text> : null}
-      {props.ctx.adminWide ? (
-        <Table
-          headers={["平台", "平台用户 ID", "展示名", "匿名", "手机号", "用户已修改", "笔数", ""]}
-          columnAlign={["left", "left", "left", "left", "left", "left", "right", "right"]}
-          rows={rows.map((item) => {
-            const count = keptGifts(props.ctx.goneGifts).filter((gift) => identityIdOf(gift) === item.id).length;
-            return [
-              item.platform,
-              item.pid,
-              item.anon ? "—" : (item.display || "—"),
-              item.anon ? "是" : "否",
-              <Reveal key={item.id} mask={item.mask || "未填写"} full={item.phone} />,
-              item.userEdited ? "是" : "否",
-              String(count),
-              <Button key={`${item.id}-open`} variant="ghost" onClick={() => props.ctx.showIdentity(item.id)}>打开</Button>,
-            ];
-          })}
-          striped
-        />
-      ) : rows.map((item) => {
-        const count = keptGifts(props.ctx.goneGifts).filter((gift) => identityIdOf(gift) === item.id).length;
-        return (
-          <RecordCard
-            key={item.id}
-            name={item.anon ? "匿名捐款人" : (item.display || "未填展示名")}
-            status={item.anon ? "匿名" : "不匿名"}
-            marks={[{ label: item.userEdited ? "用户已修改" : "用户未修改", active: item.userEdited }]}
-            action={<Button variant="ghost" onClick={() => props.ctx.showIdentity(item.id)}>打开</Button>}
-          >
-            <Text size="small" tone="secondary">{item.platform} · {item.pid}</Text>
-            <Text size="small" tone="secondary">{count} 笔</Text>
-            <Row gap={8} align="center">
-              <Text size="small">手机号</Text>
-              <Reveal mask={item.mask || "未填写"} full={item.phone} />
-            </Row>
-          </RecordCard>
-        );
-      })}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
-      <Text size="small" tone="tertiary">尚无善款的身份也留在列表中。单笔录入按条件查询后添加身份。</Text>
+      {create}
+      {queryForm}
+      {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的捐款人。</Text> : null}
+      <Table
+        headers={["编号", "平台", "平台用户 ID", "姓名", "匿名", "手机号", "捐赠总额", "捐赠次数", ""]}
+        columnAlign={["left", "left", "left", "left", "left", "left", "right", "right", "right"]}
+        rows={rows.map((item) => {
+          const gifts = keptGifts(props.ctx.goneGifts).filter((gift) => identityIdOf(gift) === item.id);
+          const total = gifts.reduce((sum, gift) => sum + gift.amount, 0);
+          return [
+            <CellLink key={item.id} onClick={() => props.ctx.showIdentity(item.id)}>{item.no}</CellLink>,
+            item.platform,
+            item.pid,
+            item.anon ? "—" : (item.display || "—"),
+            item.anon ? "是" : "否",
+            <Reveal key={`${item.id}-phone`} mask={item.mask || "未填写"} full={item.phone} />,
+            yuan(total),
+            String(gifts.length),
+            <Row key={`${item.id}-ops`} gap={6} justify="end">
+              <Button variant="ghost" onClick={() => { props.ctx.showIdentity(item.id); props.ctx.open("a-identity-edit"); }}>编辑</Button>
+              <Button variant="secondary" onClick={() => props.ctx.showIdentity(item.id)}>详情</Button>
+            </Row>,
+          ];
+        })}
+        striped
+      />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
+      <Text size="small" tone="tertiary">尚无善款的身份也留在列表中。录入单笔善款按条件查询后添加身份。</Text>
     </Stack>
   );
 }
@@ -3364,14 +4012,58 @@ function AdminIdentityNew(props: { ctx: Ctx }) {
   const [bio, setBio] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  const identityDraft = (): EntrySeed | null => {
+    const key = pid.trim();
+    const platforms: PayPlatform[] = ["微信支付", "支付宝", "线下公益"];
+    const picked = platforms.find((item) => item === platform);
+    if (!picked) {
+      setError("平台不在清单中。未保存。");
+      return null;
+    }
+    if (!key || key.length > 64) {
+      setError("平台用户 ID 必填，且不超过 64 个字符。未保存。");
+      return null;
+    }
+    if (allIdentities().some((item) => item.platform === picked && item.pid === key)) {
+      setError("该身份键已经存在。未保存。");
+      return null;
+    }
+    if (bio.length > 200) {
+      setError("个人说明超出 200 字。未保存。");
+      return null;
+    }
+    const trimmed = phone.trim();
+    if (trimmed && !/^\d{11}$/.test(trimmed)) {
+      setError("手机号需为 11 位，或留空。未保存。");
+      return null;
+    }
+    setError("");
+    return {
+      platform: picked,
+      pid: key,
+      phone: trimmed,
+      mask: trimmed ? `${trimmed.slice(0, 3)}****${trimmed.slice(7)}` : "",
+      display: name.trim(),
+      anon,
+      bio,
+    };
+  };
   return (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open("a-identities")}>返回</Button>
-      <Text size="small" tone="secondary">只创建捐款身份，不产生善款，也不标记「用户已修改」。平台和平台用户 ID 创建后不能改。</Text>
+      <Text size="small" tone="secondary">保存只创建捐款人，不产生善款，修改时间为空。保存并录入捐款会打开录入单笔善款，并带上刚保存的身份。平台和平台用户 ID 创建后不能改。</Text>
       <Grid columns={props.ctx.adminWide ? 2 : 1} gap={10}>
-        <Field label="平台">
-          <Select value={platform} onChange={setPlatform} options={[{ value: "微信支付", label: "微信支付" }, { value: "支付宝", label: "支付宝" }]} />
-        </Field>
+      <Field label="平台">
+        <Select
+          value={platform}
+          onChange={setPlatform}
+          options={[
+            { value: "微信支付", label: "微信支付" },
+            { value: "支付宝", label: "支付宝" },
+            { value: "线下公益", label: "线下公益" },
+          ]}
+        />
+      </Field>
         <Field label="平台用户 ID" hint="最长 64 个字符。与平台组成身份键。">
           <TextInput value={pid} onChange={setPid} />
         </Field>
@@ -3380,7 +4072,7 @@ function AdminIdentityNew(props: { ctx: Ctx }) {
         <Text size="small">匿名（默认是）</Text>
         <Toggle checked={anon} onChange={setAnon} />
       </Row>
-      <Field label="对外展示名">
+      <Field label="姓名">
         <TextInput value={name} onChange={setName} />
       </Field>
       <Field label="个人说明">
@@ -3390,27 +4082,21 @@ function AdminIdentityNew(props: { ctx: Ctx }) {
         <TextInput value={phone} onChange={setPhone} />
       </Field>
       {error ? <Callout tone="warning">{error}</Callout> : null}
-      <Row justify="end">
+      <Row justify="end" gap={8} wrap>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const seed = identityDraft();
+            if (!seed) return;
+            props.ctx.openEntry(seed, "身份已保存。录入单笔善款已带上这条捐款人，尚未产生善款。");
+          }}
+        >
+          保存并录入捐款
+        </Button>
         <Button
           variant="primary"
           onClick={() => {
-            const key = pid.trim();
-            if (!key || key.length > 64) {
-              setError("平台用户 ID 必填，且不超过 64 个字符。未保存。");
-              return;
-            }
-            if (allIdentities().some((item) => item.platform === platform && item.pid === key)) {
-              setError("该身份键已经存在。未保存。");
-              return;
-            }
-            if (bio.length > 200) {
-              setError("个人说明超出 200 字。未保存。");
-              return;
-            }
-            if (phone.trim() && !/^\d{11}$/.test(phone.trim())) {
-              setError("手机号需为 11 位，或留空。未保存。");
-              return;
-            }
+            if (!identityDraft()) return;
             props.ctx.showIdentity("id0");
             props.ctx.open("a-identity", "身份已创建，尚未产生善款。此处打开示例身份：微信支付 oNew001。");
           }}
@@ -3423,66 +4109,98 @@ function AdminIdentityNew(props: { ctx: Ctx }) {
 }
 
 function AdminIdentity(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const seed = identityById(props.ctx.identityId, props.ctx.identityEdits);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const rows = keptGifts(props.ctx.goneGifts).filter((gift) => identityIdOf(gift) === seed.id);
+  const total = rows.reduce((sum, gift) => sum + gift.amount, 0);
+  const projectCell = (gift: Gift) => {
+    const projectId = giftProjectId(gift.projectId, gone);
+    const project = projectId ? projectById(projectId) : undefined;
+    if (!project) return "尚未安排";
+    return <CellLink onClick={() => props.ctx.showAdminProject(project.id)}>{project.name}</CellLink>;
+  };
   return (
     <Stack gap={8}>
       <Notice text={props.ctx.notice} />
-      <Button variant="ghost" onClick={() => props.ctx.open("a-identities")}>返回身份列表</Button>
-      <Text weight="semibold">{seed.platform} · {seed.pid}</Text>
-      <Text size="small">{seed.anon ? "匿名" : "不匿名"} · 展示名 {seed.display || "空"}</Text>
-      <Text size="small">个人说明：{seed.bio || "空"}</Text>
-      <Row gap={8} align="center">
-        <Text size="small">手机号</Text>
-        <Reveal mask={seed.mask || "未填写"} full={seed.phone} />
-      </Row>
-      <Text size="small" tone="secondary">用户已修改：{seed.userEdited ? `是 · ${seed.editedAt}` : "否"}</Text>
+      <Button variant="ghost" onClick={() => props.ctx.open("a-identities")}>返回捐款人列表</Button>
+      <Text size="small" tone="tertiary">{seed.no}</Text>
+      {wide ? (
+        <Stack gap={4}>
+          <Row gap={8} align="center" wrap>
+            <Text weight="semibold">{seed.display || "—"}</Text>
+            <Pill size="sm">{seed.anon ? "匿名" : "不匿名"}</Pill>
+            <Reveal mask={seed.mask || "未填写"} full={seed.phone} />
+          </Row>
+          <Text size="small" tone="secondary">{seed.pid} · {seed.platform}</Text>
+          <Text size="small">个人说明：{seed.bio || "空"}</Text>
+          <Text size="small" tone="secondary">修改时间：{seed.editedAt || "无"}</Text>
+        </Stack>
+      ) : (
+        <>
+          <Text weight="semibold">{seed.platform} · {seed.pid}</Text>
+          <Text size="small">{seed.anon ? "匿名" : "不匿名"} · 姓名 {seed.display || "空"}</Text>
+          <Text size="small">个人说明：{seed.bio || "空"}</Text>
+          <Row gap={8} align="center">
+            <Text size="small">手机号</Text>
+            <Reveal mask={seed.mask || "未填写"} full={seed.phone} />
+          </Row>
+          <Text size="small" tone="secondary">修改时间：{seed.editedAt || "无"}</Text>
+        </>
+      )}
       <Row justify="end">
-        <Button variant="secondary" onClick={() => props.ctx.open("a-identity-edit")}>更正匿名、对外展示名、个人说明</Button>
+        <Button variant="secondary" onClick={() => props.ctx.open("a-identity-edit")}>更正匿名、姓名、个人说明</Button>
       </Row>
       <Divider />
       <SectionList
         title="名下善款"
-        wide={props.ctx.adminWide}
-        infinite={!props.ctx.adminWide}
+        wide={wide}
+        infinite={!wide}
+        syncFold={true}
+        openFold={true}
+        dockQuery={wide}
+        extra={wide ? <Text size="small" tone="secondary">捐赠次数 {rows.length} 次 · 捐赠总额 {yuan(total)}</Text> : undefined}
         fields={[
-          { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
-          { id: "arrange", label: "项目", kind: "category", options: ["全部", "已安排", "尚未安排"] },
-          { id: "from", label: "捐款日期起", kind: "time", placeholder: "YYYY-MM-DD" },
-          { id: "to", label: "捐款日期止", kind: "time", placeholder: "YYYY-MM-DD" },
+          { id: "order", label: "订单编号", kind: wide ? "key" : "name", placeholder: "订单编号" },
+          { id: "arrange", label: "是否绑定项目", kind: "category", ...(wide ? {} : { choices: "radio" as const }), options: ["全部", "已绑定", "未绑定"] },
+          { id: "from", label: "捐款日期起", kind: wide ? "name" : "time", placeholder: "YYYY-MM-DD" },
+          { id: "to", label: "捐款日期止", kind: wide ? "name" : "time", placeholder: "YYYY-MM-DD" },
         ]}
         rows={rows}
         match={(gift, values) => {
           const projectId = giftProjectId(gift.projectId, gone);
+          const arrange = values.arrange ?? "全部";
           if (queryText(values, "order") && !hasText(gift.order, queryText(values, "order"))) return false;
-          if (values.arrange === "已安排" && !projectId) return false;
-          if (values.arrange === "尚未安排" && projectId) return false;
+          if ((arrange === "已安排" || arrange === "已绑定") && !projectId) return false;
+          if ((arrange === "尚未安排" || arrange === "未绑定") && projectId) return false;
           return inDates(gift.date, queryText(values, "from"), queryText(values, "to"));
         }}
         empty="没有符合条件的善款。"
-        idleEmpty="还没有善款。到善款列表单笔录入，并查询添加此身份。"
+        idleEmpty="还没有善款。到善款列表录入单笔善款，并查询添加此身份。"
         columns={{
-          headers: ["订单编号", "善款编号", "金额", "项目", "日期"],
-          align: ["left", "left", "right", "left", "left"],
+          headers: ["订单编号", "金额", "日期", "项目"],
+          align: ["left", "right", "left", "left"],
           cells: (gift) => [
             gift.order,
-            gift.no,
             yuan(gift.amount),
-            giftProjectId(gift.projectId, gone) ? (projectById(giftProjectId(gift.projectId, gone))?.name ?? "—") : "尚未安排",
             gift.date,
+            projectCell(gift),
           ],
         }}
-        render={(gift) => (
-          <RecordCard
-            key={gift.id}
-            name={publicName(gift)}
-            date={gift.date}
-          >
-            <Text size="small" tone="secondary">{yuan(gift.amount)} · {gift.no}</Text>
-            <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>订单 {gift.order}</Text>
-          </RecordCard>
-        )}
+        render={(gift) => {
+          const projectId = giftProjectId(gift.projectId, gone);
+          const project = projectId ? projectById(projectId) : undefined;
+          return (
+            <RecordCard
+              key={gift.id}
+              name={yuan(gift.amount)}
+              date={gift.date}
+            >
+              <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.order}</Text>
+              <Text size="small" tone="secondary">{project ? project.name : "尚未安排"}</Text>
+            </RecordCard>
+          );
+        }}
       />
     </Stack>
   );
@@ -3496,82 +4214,106 @@ function AdminIdentityEdit(props: { ctx: Ctx }) {
   return (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open("a-identity")}>返回</Button>
-      <Text size="small" tone="secondary">用户已修改过也可以更正。保存后标记改为「用户未修改」，修改时间清空，也不新增善款。手机号不在本页修改。</Text>
+      <Text size="small" tone="secondary">已有修改时间也可以更正。保存后修改时间清空，也不新增善款。手机号不在本页修改。</Text>
       <Row gap={8} align="center">
         <Text size="small">匿名</Text>
         <Toggle checked={anon} onChange={setAnon} />
       </Row>
-      <Field label="对外展示名">
+      <Field label="姓名">
         <TextInput value={name} onChange={setName} />
       </Field>
       <Field label="个人说明">
         <TextArea value={bio} onChange={setBio} rows={3} />
       </Field>
       <Row justify="end">
-        <Button variant="primary" onClick={() => { props.ctx.saveIdentityEdit(seed.id, anon, name, bio); props.ctx.open("a-identity", "三项已更新。用户已修改已改为否，修改时间已清空。"); }}>保存</Button>
+        <Button variant="primary" onClick={() => { props.ctx.saveIdentityEdit(seed.id, anon, name, bio); props.ctx.open("a-identity", "三项已更新。修改时间已清空。"); }}>保存</Button>
       </Row>
     </Stack>
   );
 }
 
 function AdminPickGift(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const [gone] = useCanvasState<string[]>("gone-projects", []);
-  const pool = keptGifts(props.ctx.goneGifts).filter((gift) => !giftProjectId(gift.projectId, gone)).slice().sort((a, b) => b.date.localeCompare(a.date));
-  const fields: QueryField[] = [
-    { id: "order", label: "订单编号", kind: "key", placeholder: "订单编号" },
-    { id: "no", label: "善款编号", kind: "key", placeholder: "善款编号" },
-    { id: "pid", label: "平台用户 ID", kind: "key", placeholder: "平台用户 ID" },
-  ];
-  const [query, setQuery] = useState<Record<string, string> | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
-  const order = queryText(query ?? {}, "order");
-  const no = queryText(query ?? {}, "no");
-  const pid = queryText(query ?? {}, "pid");
-  const active = Boolean(order || no || pid);
-  const hits = (active ? pool.filter((gift) => hasText(gift.order, order) && hasText(gift.no, no) && hasText(gift.pid, pid)) : pool);
+  const project = projectById(props.ctx.projectId) ?? PROJECTS[1];
+  const pool = keptGifts(props.ctx.goneGifts).filter((gift) => !giftProjectId(gift.projectId, gone)).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const chosen = pool.filter((gift) => picked.includes(gift.id));
+  const hits = pool.filter((gift) => !picked.includes(gift.id));
+  const balance = balanceOf(project) + chosen.reduce((sum, gift) => sum + gift.amount, 0);
   const mobileSize = 5;
   const mobilePages = Math.max(1, Math.ceil(hits.length / mobileSize));
   const mobilePage = Math.min(Math.max(1, page), mobilePages);
   const mobileHits = hits.slice((mobilePage - 1) * mobileSize, mobilePage * mobileSize);
-  const confirm = () => props.ctx.open("a-project", "已绑定。项目善款合计和结余已包含这笔全额。");
+  const giftCells = (gift: Gift, action: Kids) => [
+    gift.order,
+    yuan(gift.amount),
+    gift.date,
+    gift.platform,
+    gift.pid,
+    publicName(gift, true),
+    action,
+  ];
   return (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open("a-project")}>返回</Button>
-      <Text size="small">还没挂到项目上的善款，按捐款日期从新到旧分页。桌面每页 10 条，移动每页 5 条。也可按订单编号、善款编号或平台用户 ID 查询。绑定的是全额。</Text>
-      <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {pool.length === 0 ? <Text size="small" tone="secondary">当前没有尚未安排的善款。</Text> : null}
-      {pool.length > 0 && active && hits.length === 0 ? <Text size="small" tone="secondary">没有匹配的尚未安排善款。</Text> : null}
-      {hits.length > 0 && props.ctx.adminWide ? (
+      <Row gap={24} align="center" wrap>
+        <Text weight="semibold">{project.name}</Text>
+        <Text size="small">结余 {yuan(balance)}</Text>
+      </Row>
+      <Text weight="semibold">新增善款</Text>
+      {chosen.length === 0 ? <Text size="small" tone="secondary">还没有新分配的善款。</Text> : null}
+      {wide && chosen.length > 0 ? (
         <Table
-          headers={["订单编号", "善款编号", "金额", "日期", "平台", "平台用户 ID", "展示名", ""]}
-          columnAlign={["left", "left", "right", "left", "left", "left", "left", "right"]}
-          rows={takePage(hits, page, false, pageSize).map((gift) => [
-            gift.order,
-            gift.no,
-            yuan(gift.amount),
-            gift.date,
-            gift.platform,
-            gift.pid,
-            publicName(gift),
-            <Button key={`${gift.id}-ok`} variant="primary" onClick={confirm}>确认</Button>,
-          ])}
+          headers={["订单编号", "金额", "日期", "平台", "平台用户 ID", "姓名", ""]}
+          columnAlign={["left", "right", "left", "left", "left", "left", "right"]}
+          rows={chosen.map((gift) => giftCells(
+            gift,
+            <Button key={`${gift.id}-rm`} variant="ghost" onClick={() => setPicked((prev) => prev.filter((id) => id !== gift.id))}>解除绑定</Button>,
+          ))}
           striped
         />
       ) : null}
-      {!props.ctx.adminWide ? mobileHits.map((gift) => (
+      {!wide ? chosen.map((gift) => (
         <RecordCard
           key={gift.id}
-          name={publicName(gift)}
+          name={publicName(gift, true)}
           date={gift.date}
-          action={<Button variant="primary" onClick={confirm}>确认</Button>}
+          action={<Button variant="ghost" onClick={() => setPicked((prev) => prev.filter((id) => id !== gift.id))}>解除绑定</Button>}
         >
-          <Text size="small" tone="secondary">{yuan(gift.amount)} · {gift.platform} · {gift.no}</Text>
+          <Text size="small" tone="secondary">{yuan(gift.amount)} · {productName(gift)}</Text>
+          <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>订单 {gift.order} · {gift.pid}</Text>
+        </RecordCard>
+      )) : null}
+      <Text weight="semibold">尚未安排的善款</Text>
+      <Text size="small" tone="secondary">按捐款日期从新到旧分页。桌面每页 10 条，移动每页 5 条。分配的是全额。</Text>
+      {pool.length === 0 ? <Text size="small" tone="secondary">当前没有尚未安排的善款。</Text> : null}
+      {hits.length > 0 && wide ? (
+        <Table
+          headers={["订单编号", "金额", "日期", "平台", "平台用户 ID", "姓名", ""]}
+          columnAlign={["left", "right", "left", "left", "left", "left", "right"]}
+          rows={takePage(hits, page, false, pageSize).map((gift) => giftCells(
+            gift,
+            <Button key={`${gift.id}-add`} variant="primary" onClick={() => setPicked((prev) => (prev.includes(gift.id) ? prev : [...prev, gift.id]))}>分配到这个项目</Button>,
+          ))}
+          striped
+        />
+      ) : null}
+      {!wide ? mobileHits.map((gift) => (
+        <RecordCard
+          key={gift.id}
+          name={publicName(gift, true)}
+          date={gift.date}
+          action={<Button variant="primary" onClick={() => setPicked((prev) => (prev.includes(gift.id) ? prev : [...prev, gift.id]))}>分配到这个项目</Button>}
+        >
+          <Text size="small" tone="secondary">{yuan(gift.amount)} · {productName(gift)}</Text>
           <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>订单 {gift.order} · {gift.pid}</Text>
         </RecordCard>
       )) : null}
       {hits.length > 0 ? (
-        props.ctx.adminWide
+        wide
           ? <Pager page={page} total={hits.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
           : <PersonStepPager page={page} total={hits.length} pageSize={5} onPage={setPage} />
       ) : null}
@@ -3580,74 +4322,125 @@ function AdminPickGift(props: { ctx: Ctx }) {
 }
 
 function AdminProjects(props: { ctx: Ctx }) {
-  const theme = useHostTheme();
+  const wide = props.ctx.adminWide;
   const fields: QueryField[] = [
-    { id: "no", label: "项目编号", kind: "key", placeholder: "项目编号" },
-    { id: "name", label: "项目名称", kind: "name", placeholder: "项目名称" },
-    { id: "status", label: "状态", kind: "category", options: ["全部", "进行中", "已完成", "已关闭", "超支"] },
+    { id: "status", label: "状态", kind: "category", ...(wide ? {} : { choices: "radio" as const }), options: ["全部", "进行中", "已完成", "已关闭"] },
+    { id: "balance", label: "结余", kind: "category", ...(wide ? {} : { choices: "radio" as const }), options: ["全部", "超支", "未超支"] },
+    { id: "no", label: "编号", kind: "other", placeholder: "编号" },
+    { id: "name", label: "名称", kind: "other", placeholder: "名称" },
+    { id: "personId", label: "受助人ID", kind: "other", placeholder: "受助人ID" },
+    { id: "person", label: "受助人姓名/手机号", kind: "other", placeholder: "受助人姓名/手机号" },
+    { id: "from", label: "开始日期起", kind: "time", placeholder: "YYYY-MM-DD" },
+    { id: "to", label: "开始日期止", kind: "time", placeholder: "YYYY-MM-DD" },
   ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
   const [gone] = useCanvasState<string[]>("gone-projects", []);
   const status = query.status ?? "全部";
+  const balance = query.balance ?? "全部";
+  const personId = queryText(query, "personId");
+  const personWho = queryText(query, "person");
   const list = withoutGone(gone).filter((project) => {
     if (queryText(query, "no") && !hasText(project.no, queryText(query, "no"))) return false;
     if (queryText(query, "name") && !hasText(project.name, queryText(query, "name"))) return false;
-    if (status === "超支") return isOver(project);
     if (status !== "全部" && project.status !== status) return false;
+    if (balance === "超支" && !isOver(project)) return false;
+    if (balance === "未超支" && isOver(project)) return false;
+    if (!inDates(project.start, queryText(query, "from"), queryText(query, "to"))) return false;
+    const people = PEOPLE.filter((person) => person.projects.includes(project.id));
+    if (personId && !people.some((person) => hasText(person.idNo, personId))) return false;
+    if (personWho && !people.some((person) => hasText(person.name, personWho))) return false;
     return true;
   }).slice().sort((a, b) => b.start.localeCompare(a.start));
   const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
-  const actions = (project: Project) => (
-    <Button variant="secondary" onClick={() => props.ctx.showAdminProject(project.id)}>打开</Button>
-  );
+  const [queryOpen, setQueryOpen] = useState(false);
+  const queryForm = <QueryForm key={wide ? "desk" : "phone"} wide={wide} showFold={!wide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />;
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            <Notice text={props.ctx.notice} />
+            {list.length === 0 ? <Text tone="secondary">没有符合条件的项目。</Text> : null}
+            {rows.map((project) => (
+              <Hit key={project.id} onClick={() => props.ctx.showAdminProject(project.id)}>
+                <ProjectLines p={project} admin spread />
+              </Hit>
+            ))}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+          </Stack>
+        </div>
+        <Stack gap={8}>
+          <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+            {queryForm}
+          </QueryDock>
+          <Row justify="end">
+            <Button variant="primary" onClick={() => { props.ctx.setLockPerson(false); props.ctx.open("a-project-new"); }}>新建项目</Button>
+          </Row>
+        </Stack>
+      </div>
+    );
+  }
   return (
     <Stack gap={10}>
       <Notice text={props.ctx.notice} />
       <Row justify="end">
         <Button variant="primary" onClick={() => { props.ctx.setLockPerson(false); props.ctx.open("a-project-new"); }}>新建项目</Button>
       </Row>
-      <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
+      {queryForm}
       {list.length === 0 ? <Text tone="secondary">没有符合条件的项目。</Text> : null}
-      {props.ctx.adminWide ? (
-        <Table
-          headers={["项目编号", "名称", "状态", "开始日期", "善款", "开销", "结余", "受益人", ""]}
-          columnAlign={["left", "left", "left", "left", "right", "right", "right", "right", "right"]}
-          rows={rows.map((project) => [
-            project.no,
-            project.name,
-            isOver(project) ? `${project.status} · 超支` : project.status,
-            project.start,
-            yuan(project.income),
-            yuan(project.expense),
-            yuan(balanceOf(project)),
-            `${project.people} 名`,
-            <Row key={`${project.id}-ops`} gap={6} justify="end">{actions(project)}</Row>,
-          ])}
-          striped
-        />
-      ) : rows.map((project) => (
-        <div key={project.id} style={{ padding: "8px 0", borderBottom: `1px solid ${theme.stroke.tertiary}` }}>
-          <Stack gap={4}>
-            <ProjectLines p={project} admin />
-            <Row gap={6} justify="end">{actions(project)}</Row>
-          </Stack>
-        </div>
-      ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
+      <Table
+        headers={["编号", "名称", "状态", "开始日期", "分配的善款", "项目支出", "结余", "受助人"]}
+        columnAlign={["left", "left", "left", "left", "right", "right", "right", "right"]}
+        rows={rows.map((project) => [
+          <CellLink key={project.id} onClick={() => props.ctx.showAdminProject(project.id)}>{project.no}</CellLink>,
+          <Row key={`${project.id}-name`} gap={6} align="center" wrap>
+            <Text as="span">{project.name}</Text>
+            {isOver(project) ? <Pill size="sm" active>超支</Pill> : null}
+          </Row>,
+          project.status,
+          project.start,
+          yuan(project.income),
+          yuan(project.expense),
+          yuan(balanceOf(project)),
+          `${project.people} 名`,
+        ])}
+        striped
+      />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
     </Stack>
   );
 }
 
 function AdminProjectNew(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const locked = props.ctx.lockPerson ? personById(props.ctx.personId) : undefined;
   const [name, setName] = useState("");
   const [summary, setSummary] = useState("");
   const [start, setStart] = useState("2026-10-19");
   const [picked, setPicked] = useState<string[]>(locked ? [locked.id] : []);
   const [error, setError] = useState("");
-  return (
+  const [queryOpen, setQueryOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const contactFields: QueryField[] = [
+    { id: "no", label: "编号", kind: "name", placeholder: "编号" },
+    { id: "who", label: "姓名/手机号", kind: "name", placeholder: "姓名或手机号" },
+  ];
+  const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(contactFields));
+  const save = () => {
+    if (!name.trim() || name.length > 50 || !summary.trim() || !start) {
+      setError("请补全必填项。名称不超过 50 字。");
+      return;
+    }
+    if (picked.length === 0) {
+      setError("请至少选择一名受助人。");
+      return;
+    }
+    props.ctx.showAdminProject("xm3");
+    props.ctx.open("a-project", "已创建，状态为进行中，三项金额为 0。此处用「冬季取暖」代表刚创建、尚无善款的项目。");
+  };
+  const form = (
     <Stack gap={8}>
       <Button variant="ghost" onClick={() => props.ctx.open(locked ? "a-person" : "a-projects")}>返回</Button>
       <Field label="项目名称" hint="不超过 50 字。">
@@ -3666,32 +4459,38 @@ function AdminProjectNew(props: { ctx: Ctx }) {
         allowCreate
         foldAdd
         recent
+        noun="受助人"
+        contact
+        hideForm={!wide}
+        query={wide ? undefined : query}
+        onQuery={wide ? undefined : setQuery}
+        addOpen={wide ? undefined : addOpen}
+        onAddOpen={wide ? undefined : (open) => { setAddOpen(open); if (!open) setQueryOpen(false); }}
         onAdd={(id) => setPicked((prev) => (prev.includes(id) ? prev : [...prev, id]))}
         onRemove={(id) => setPicked((prev) => prev.filter((item) => item !== id))}
       />
       {error ? <Callout tone="warning">{error}</Callout> : null}
-      {props.ctx.adminWide ? null : <Divider />}
+      {wide ? null : <Divider />}
       <Row justify="end">
-        <Button
-          variant="primary"
-          onClick={() => {
-            if (!name.trim() || name.length > 50 || !summary.trim() || !start) {
-              setError("请补全必填项。名称不超过 50 字。");
-              return;
-            }
-            if (picked.length === 0) {
-              setError("请至少选择一名受益人。");
-              return;
-            }
-            props.ctx.showAdminProject("xm3");
-            props.ctx.open("a-project", "已创建，状态为进行中，三项金额为 0。此处用「冬季取暖」代表刚创建、尚无善款的项目。");
-          }}
-        >
-          保存
-        </Button>
+        <Button variant="primary" onClick={save}>保存</Button>
       </Row>
     </Stack>
   );
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          {form}
+        </div>
+        {addOpen ? (
+          <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+            <QueryForm wide={false} fields={contactFields} onApply={setQuery} />
+          </QueryDock>
+        ) : null}
+      </div>
+    );
+  }
+  return form;
 }
 
 function AdminProject(props: { ctx: Ctx }) {
@@ -3722,42 +4521,38 @@ function AdminProject(props: { ctx: Ctx }) {
   const boundGifts = keptGifts(props.ctx.goneGifts)
     .filter((gift) => gift.projectId === project.id && !releasedGifts.includes(gift.id))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const dropPerson = () => {
+    if (people.length <= 1) setMsg("项目至少保留一名受助人。");
+    else {
+      setRemoved(true);
+      setMsg("已移除。对方登录后不再在这个项目上看到「有我」。");
+    }
+  };
   const removePerson = (personId: string) => (
-    <Button
-      key={`${personId}-rm`}
-      variant="ghost"
-      onClick={() => {
-        if (people.length <= 1) setMsg("项目至少保留一名受益人。");
-        else {
-          setRemoved(true);
-          setMsg("已移除。对方登录后不再在这个项目上看到「包含我」。");
-        }
-      }}
-    >
-      移除
-    </Button>
+    <Button key={`${personId}-rm`} variant="ghost" onClick={dropPerson}>移除</Button>
   );
-  const giftActions = (gift: Gift) => (
-    <>
-      <Button variant="ghost" onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>打开身份</Button>
-      <Button variant="ghost" onClick={() => props.ctx.openGift(gift.id, "a-void")}>作废</Button>
-      <Button variant="secondary" onClick={() => {
-        setReleasedGifts((prev) => (prev.includes(gift.id) ? prev : [...prev, gift.id]));
-        setMsg("已解除。这笔不再挂在项目上，合计会减去这笔全额。");
-      }}>解除绑定</Button>
-    </>
-  );
+  const releaseGift = (gift: Gift) => {
+    setReleasedGifts((prev) => (prev.includes(gift.id) ? prev : [...prev, gift.id]));
+    setMsg("已撤销分配。这笔不再挂在项目上，合计会减去这笔全额。");
+  };
+  const personLabel = (person: Person) => `${person.name} ${person.phoneMask || "—"}`;
+  const personNo = (person: Person) => <Reveal key={`${person.id}-no`} mask={person.mask} full={person.idNo} />;
+  const personPhone = (person: Person) => person.phone && person.phoneMask
+    ? <Reveal key={`${person.id}-phone`} mask={person.phoneMask} full={person.phone} />
+    : "—";
   return (
     <Stack gap={8}>
       <Notice text={props.ctx.notice} />
-      <Row justify="space-between" align="center" style={{ flexWrap: "nowrap" }}>
-        <Text as="span" size="small" tone="tertiary" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }}>{project.no}</Text>
+      <Row justify="space-between" align="start" gap={8} style={{ flexWrap: "nowrap" }}>
+        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+          <Row gap={6} wrap>
+            <Text weight="semibold">{project.name}</Text>
+            <Pill size="sm" active={running}>{status}</Pill>
+            {isOver(project) ? <Pill size="sm" active>超支</Pill> : null}
+          </Row>
+          <Text size="small" tone="tertiary">{project.no}</Text>
+        </Stack>
         <Button variant="ghost" style={{ whiteSpace: "nowrap", flex: "0 0 auto" }} onClick={() => props.ctx.open("a-projects")}>返回列表</Button>
-      </Row>
-      <Row gap={6} wrap>
-        <Text weight="semibold">{project.name}</Text>
-        <Pill size="sm" active={running}>{status}</Pill>
-        {isOver(project) ? <Pill size="sm" active>超支</Pill> : null}
       </Row>
       {project.cover ? <Cover /> : null}
       <Text size="small">{project.summary}</Text>
@@ -3774,18 +4569,18 @@ function AdminProject(props: { ctx: Ctx }) {
       {wide ? (
         <Stack gap={8}>
           <SectionTitle
-            title="受益人"
-            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-add-person")}>追加受益人</Button> : undefined}
+            title="受助人"
+            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-add-person")}>追加项目受助人</Button> : undefined}
           />
-          {people.length === 0 ? <Text size="small" tone="secondary">还没有受益人。</Text> : (
+          {people.length === 0 ? <Text size="small" tone="secondary">还没有受助人。</Text> : (
             <Table
-              headers={running ? ["姓名", "唯一 ID", "备注", ""] : ["姓名", "唯一 ID", "备注"]}
+              headers={running ? ["受助人", "编号", "备注", ""] : ["受助人", "编号", "备注"]}
               columnAlign={running ? ["left", "left", "left", "right"] : ["left", "left", "left"]}
               striped
               rows={people.map((person) => {
                 const row = [
-                  person.name,
-                  <Reveal key={person.id} mask={person.mask} full={person.idNo} />,
+                  <CellLink key={person.id} onClick={() => props.ctx.showPerson(person.id)}>{personLabel(person)}</CellLink>,
+                  personNo(person),
                   person.note || "无",
                 ];
                 return running ? [...row, removePerson(person.id)] : row;
@@ -3796,36 +4591,37 @@ function AdminProject(props: { ctx: Ctx }) {
       ) : (
         <Stack gap={8}>
           <SectionTitle
-            title="受益人"
-            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-add-person")}>追加受益人</Button> : undefined}
+            title="受助人"
+            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-add-person")}>追加项目受助人</Button> : undefined}
           />
-          {people.length === 0 ? <Text size="small" tone="secondary">还没有受益人。</Text> : people.map((person, index) => (
-            <RecordCard
-              key={person.id}
-              name={person.name}
-              aside={<Reveal mask={person.mask} full={person.idNo} />}
-              line={index < people.length - 1}
-              action={running ? removePerson(person.id) : undefined}
-            >
-              <Text size="small" tone="secondary">{person.note || "无"}</Text>
-            </RecordCard>
-          ))}
+          {people.length === 0 ? <Text size="small" tone="secondary">还没有受助人。</Text> : people.map((person, index) => {
+            const card = (
+              <RecordCard key={person.id} name={<CellLink onClick={() => props.ctx.showPerson(person.id)}>{personLabel(person)}</CellLink>} line={index < people.length - 1}>
+                <div style={{ textAlign: "left" }}>{personNo(person)}</div>
+                <Text size="small" tone="secondary">{person.note || "无"}</Text>
+              </RecordCard>
+            );
+            return running ? (
+              <SwipeAction key={person.id} label="移除" onAction={dropPerson}>{card}</SwipeAction>
+            ) : card;
+          })}
         </Stack>
       )}
       <Divider />
       {wide ? (
         <Stack gap={8}>
           <SectionTitle
-            title="进展"
-            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-progress")}>发布进展</Button> : undefined}
+            title="近况"
+            action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-progress")}>发布项目近况</Button> : undefined}
           />
-          {updates.length === 0 ? <Text size="small" tone="secondary">暂无进展。</Text> : (
+          {updates.length === 0 ? <Text size="small" tone="secondary">暂无近况。</Text> : (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
               {updates.map((update) => (
                 <ProgressCard
                   key={update.no}
                   update={update}
                   sideBySide
+                  showNo={false}
                   onEdit={() => editUpdate(update.no)}
                   onDelete={() => deleteUpdate(update.no)}
                 />
@@ -3835,15 +4631,16 @@ function AdminProject(props: { ctx: Ctx }) {
         </Stack>
       ) : (
         <FoldList
-          title="进展"
+          title="近况"
           rows={updates}
-          empty="暂无进展。"
+          empty="暂无近况。"
           step={2}
-          action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-progress")}>发布进展</Button> : undefined}
+          action={running ? <Button variant="secondary" onClick={() => props.ctx.open("a-progress")}>发布项目近况</Button> : undefined}
           render={(update) => (
             <ProgressCard
               key={update.no}
               update={update}
+              showNo={false}
               onEdit={() => editUpdate(update.no)}
               onDelete={() => deleteUpdate(update.no)}
             />
@@ -3855,52 +4652,51 @@ function AdminProject(props: { ctx: Ctx }) {
         title="善款"
         wide={wide}
         fold={!wide}
-        step={wide ? undefined : 5}
-        action={<Button variant="secondary" onClick={() => props.ctx.open("a-pick-gift")}>绑定善款</Button>}
+        step={wide ? 10 : 5}
+        stepBack={wide}
+        action={<Button variant="secondary" onClick={() => props.ctx.open("a-pick-gift")}>分配更多善款</Button>}
         rows={boundGifts}
         empty="还没有有效绑定。"
         columns={{
-          headers: ["善款编号", "金额", "捐款身份姓名", "日期", "捐款平台", "订单编号", ""],
-          align: ["left", "right", "left", "left", "left", "left", "right"],
+          headers: ["捐款人", "金额", "日期", ""],
+          align: ["left", "right", "left", "right"],
           cells: (gift) => [
-            gift.no,
+            <CellLink key={gift.id} onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{`${gift.display.trim() || "—"} ${gift.mask || "未填写"}`}</CellLink>,
             yuan(gift.amount),
-            publicName(gift),
             gift.date,
-            gift.platform,
-            gift.order,
-            <Row key={`${gift.id}-ops`} gap={6} justify="end" wrap>{giftActions(gift)}</Row>,
+            <Row key={`${gift.id}-ops`} gap={6} justify="end">
+              <Button variant="secondary" onClick={() => releaseGift(gift)}>撤销分配</Button>
+            </Row>,
           ],
         }}
         render={(gift) => (
-          <RecordCard
-            key={gift.id}
-            name={`${yuan(gift.amount)} ${publicName(gift)}`}
-            date={gift.date}
-            action={giftActions(gift)}
-          >
-            <Text size="small" tone="secondary">{gift.no}</Text>
-            <Text size="small" tone="secondary" style={{ overflowWrap: "anywhere" }}>{gift.platform} {gift.order}</Text>
-          </RecordCard>
+          <SwipeAction key={gift.id} label="撤销分配" onAction={() => releaseGift(gift)}>
+            <RecordCard
+              name={<CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{`${gift.display.trim() || "—"} ${gift.mask || "未填写"}`}</CellLink>}
+              date={gift.date}
+            >
+              <Text size="small">{yuan(gift.amount)}</Text>
+            </RecordCard>
+          </SwipeAction>
         )}
       />
       <Divider />
       <FoldList
-        title="开销"
+        title="善款用途"
         wide={wide}
         fold={!wide}
-        step={wide ? undefined : 5}
-        action={<Button variant="primary" onClick={() => props.ctx.open("a-expense")}>登记开销</Button>}
+        step={wide ? 10 : 5}
+        stepBack={wide}
+        action={<Button variant="primary" onClick={() => props.ctx.open("a-expense")}>登记善款用途</Button>}
         rows={EXPENSES.filter((expense) => expense.projectId === project.id && !props.ctx.goneExpenses.includes(expense.no)).sort((a, b) => b.date.localeCompare(a.date))}
-        empty="暂无开销。"
+        empty="暂无善款用途。"
         columns={{
-          headers: ["开销编号", "日期", "类别", "金额", "说明", ""],
-          align: ["left", "left", "left", "right", "left", "right"],
+          headers: ["类别", "金额", "日期", "说明", ""],
+          align: ["left", "right", "left", "left", "right"],
           cells: (expense) => [
-            expense.no,
-            expense.date,
             expense.cat,
             yuan(expense.amount),
+            expense.date,
             expense.note,
             <Row key={`${expense.no}-ops`} gap={6} justify="end" wrap>
               <Button variant="ghost" onClick={() => editExpense(expense.no)}>编辑</Button>
@@ -3909,19 +4705,18 @@ function AdminProject(props: { ctx: Ctx }) {
           ],
         }}
         render={(expense) => (
-          <RecordCard
+          <SwipeAction
             key={expense.no}
-            name={expense.note || expense.cat}
-            date={expense.date}
-            action={
-              <>
-                <Button variant="ghost" onClick={() => editExpense(expense.no)}>编辑</Button>
-                <Button variant="secondary" onClick={() => { props.ctx.dropExpense(expense.no); setMsg("已删除。公开页面也不再展示，合计会减去这笔。"); }}>删除</Button>
-              </>
-            }
+            actions={[
+              { label: "编辑", onAction: () => editExpense(expense.no) },
+              { label: "删除", onAction: () => { props.ctx.dropExpense(expense.no); setMsg("已删除。公开页面也不再展示，合计会减去这笔。"); } },
+            ]}
           >
-            <Text size="small" tone="secondary">{expense.cat} · {yuan(expense.amount)} · {expense.no}</Text>
-          </RecordCard>
+            <RecordCard name={expense.cat} date={expense.date}>
+              <Text size="small" tone="secondary">{yuan(expense.amount)}</Text>
+              <Text size="small" tone="secondary">{expense.note}</Text>
+            </RecordCard>
+          </SwipeAction>
         )}
       />
     </Stack>
@@ -3971,7 +4766,7 @@ function AdminAddPerson(props: { ctx: Ctx }) {
         onRemove={(id) => setPicked((prev) => prev.filter((item) => item !== id))}
       />
       <Row justify="end">
-        <Button variant="primary" disabled={picked.length === 0} onClick={() => props.ctx.open("a-project", "已追加。对方尚未登录也不影响，绑定成功后即可看到「包含我」。")}>保存</Button>
+        <Button variant="primary" disabled={picked.length === 0} onClick={() => props.ctx.open("a-project", "已追加。对方尚未登录也不影响，绑定成功后即可看到「有我」。")}>保存</Button>
       </Row>
     </Stack>
   );
@@ -4045,7 +4840,7 @@ function AdminProgress(props: { ctx: Ctx; mode?: "edit" }) {
   if (props.mode !== "edit" && project.status !== "进行中") {
     return (
       <Stack gap={8}>
-        <Callout tone="info">已完成或已关闭的项目没有「发布进展」。已发布的仍可在详情中编辑或删除。</Callout>
+        <Callout tone="info">已完成或已关闭的项目没有「发布项目近况」。已发布的仍可在详情中编辑或删除。</Callout>
         <Button variant="ghost" onClick={() => props.ctx.open("a-project")}>返回详情</Button>
       </Stack>
     );
@@ -4070,47 +4865,71 @@ function AdminProgress(props: { ctx: Ctx; mode?: "edit" }) {
 }
 
 function AdminPeople(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
   const fields: QueryField[] = [
-    { id: "id", label: "唯一 ID", kind: "key", placeholder: "唯一 ID" },
     { id: "name", label: "姓名", kind: "name", placeholder: "姓名" },
+    { id: "id", label: "唯一 ID", kind: wide ? "key" : "name", placeholder: "唯一 ID" },
   ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
+  const [queryOpen, setQueryOpen] = useState(false);
   const name = queryText(query, "name");
   const idNo = queryText(query, "id");
   const list = PEOPLE.filter((person) => hasText(person.name, name) && (!idNo || containsQuery(idNo, [person.idNo, person.mask])));
-  const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
+  const rows = takePage(list, page, !wide, pageSize);
+  const queryForm = <QueryForm key={wide ? "desk" : "phone"} wide={wide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />;
+  const create = (
+    <Row justify="end">
+      <Button variant="primary" onClick={() => props.ctx.open("a-person-new")}>新建受益人</Button>
+    </Row>
+  );
+  const cards = rows.map((person) => (
+    <RecordCard
+      key={person.id}
+      name={person.name}
+      aside={<span onClick={(event: { stopPropagation: () => void }) => event.stopPropagation()}><Reveal mask={person.mask} full={person.idNo} /></span>}
+      onClick={() => props.ctx.showPerson(person.id)}
+    >
+      <Text size="small" tone="secondary">{person.note || "无"}</Text>
+    </RecordCard>
+  ));
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的受益人。</Text> : null}
+            {cards}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+          </Stack>
+        </div>
+        <Stack gap={8}>
+          <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+            {queryForm}
+          </QueryDock>
+          {create}
+        </Stack>
+      </div>
+    );
+  }
   return (
     <Stack gap={10}>
-      <Row justify="end">
-        <Button variant="primary" onClick={() => props.ctx.open("a-person-new")}>新建受益人</Button>
-      </Row>
-      <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
+      {create}
+      {queryForm}
       {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的受益人。</Text> : null}
-      {props.ctx.adminWide ? (
-        <Table
-          headers={["姓名", "唯一 ID", "备注", ""]}
-          columnAlign={["left", "left", "left", "right"]}
-          rows={rows.map((person) => [
-            person.name,
-            <Reveal key={person.id} mask={person.mask} full={person.idNo} />,
-            person.note,
-            <Button key={`${person.id}-open`} variant="ghost" onClick={() => props.ctx.showPerson(person.id)}>打开</Button>,
-          ])}
-          striped
-        />
-      ) : rows.map((person) => (
-        <RecordCard
-          key={person.id}
-          name={person.name}
-          aside={<Reveal mask={person.mask} full={person.idNo} />}
-          action={<Button variant="ghost" onClick={() => props.ctx.showPerson(person.id)}>打开</Button>}
-        >
-          <Text size="small" tone="secondary">{person.note || "无"}</Text>
-        </RecordCard>
-      ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
+      <Table
+        headers={["姓名", "唯一 ID", "备注", ""]}
+        columnAlign={["left", "left", "left", "right"]}
+        rows={rows.map((person) => [
+          <CellLink key={person.id} onClick={() => props.ctx.showPerson(person.id)}>{person.name}</CellLink>,
+          <Reveal key={`${person.id}-id`} mask={person.mask} full={person.idNo} />,
+          person.note,
+          <Button key={`${person.id}-open`} variant="ghost" onClick={() => props.ctx.showPerson(person.id)}>打开</Button>,
+        ])}
+        striped
+      />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
     </Stack>
   );
 }
@@ -4182,16 +5001,14 @@ function AdminPerson(props: { ctx: Ctx }) {
         title="已加入的项目"
         wide={props.ctx.adminWide}
         infinite={!props.ctx.adminWide}
-        fields={[
-          { id: "no", label: "项目编号", kind: "key", placeholder: "项目编号" },
-          { id: "name", label: "项目名称", kind: "name", placeholder: "项目名称" },
-        ]}
+        search={false}
+        fields={[]}
         rows={joined}
-        match={(project, values) => hasText(project.name, queryText(values, "name")) && hasText(project.no, queryText(values, "no"))}
-        empty="没有符合条件的项目。"
+        match={() => true}
+        empty="还没有加入项目。"
         idleEmpty="还没有加入项目。"
         columns={{
-          headers: ["项目编号", "名称", "状态", "开始日期", "善款", "开销", "结余", "受益人", ""],
+          headers: ["项目编号", "名称", "状态", "开始日期", "收到的善款", "项目支出", "结余", "受益人", ""],
           align: ["left", "left", "left", "left", "right", "right", "right", "right", "right"],
           cells: (project) => [
             project.no,
@@ -4215,87 +5032,239 @@ function AdminPerson(props: { ctx: Ctx }) {
   );
 }
 
-function BatchDir(props: { title: string; files: BatchFile[]; wide: boolean; onDownload: (name: string) => void }) {
+function AdminFiles(props: { ctx: Ctx }) {
+  const wide = props.ctx.adminWide;
+  const [imports] = useCanvasState<BatchFile[]>("import-files-v2", IMPORT_FILE_SEED);
+  const [voids] = useCanvasState<BatchFile[]>("void-files-v2", VOID_FILE_SEED);
+  const [note, setNote] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [queryOpen, setQueryOpen] = useState(false);
+  const fields: QueryField[] = [
+    {
+      id: "kind",
+      label: "文档类型",
+      kind: "category",
+      options: ["全部", "善款导入", "善款作废"],
+      ...(wide ? {} : { choices: "radio" as const }),
+    },
+  ];
+  const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
+  const kind = queryText(query, "kind");
+  const files = [...imports, ...voids]
+    .filter((file) => !kind || kind === "全部" || file.kind === kind)
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const rows = takePage(files, page, !wide, pageSize);
+  const download = (name: string) => setNote(`已开始下载「${name}」。`);
+  const queryForm = (
+    <QueryForm
+      key={wide ? "desk" : "phone"}
+      wide={wide}
+      fields={fields}
+      onApply={(next) => { setQuery(next); setPage(1); }}
+    />
+  );
+  const cards = rows.map((file) => (
+    <RecordCard key={file.id} name={file.name} date={file.at} action={<Button variant="secondary" onClick={() => download(file.name)}>下载</Button>}>
+      <Text size="small" tone="secondary">{file.kind} · {file.rows} 行</Text>
+    </RecordCard>
+  ));
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            <Text size="small" tone="secondary">只保留整批成功的 Excel，失败的整批不保存。按保存时间从新到旧排列。</Text>
+            {note ? <Text size="small">{note}</Text> : null}
+            {files.length === 0 ? <Text size="small" tone="secondary">没有符合条件的文档。</Text> : null}
+            {cards}
+            <Pager page={page} total={files.length} onPage={setPage} infinite />
+          </Stack>
+        </div>
+        <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+          {queryForm}
+        </QueryDock>
+      </div>
+    );
+  }
   return (
-    <Stack gap={8}>
-      <Text weight="semibold">{props.title}</Text>
-      {props.files.length === 0 ? <Text size="small" tone="secondary">还没有成功文件。</Text> : null}
-      {props.wide && props.files.length > 0 ? (
+    <Stack gap={12}>
+      <Text size="small" tone="secondary">只保留整批成功的 Excel，失败的整批不保存。按保存时间从新到旧排列。</Text>
+      {queryForm}
+      {note ? <Text size="small">{note}</Text> : null}
+      {files.length === 0 ? <Text size="small" tone="secondary">没有符合条件的文档。</Text> : (
         <Table
-          headers={["文件名", "时间", "行数", ""]}
-          columnAlign={["left", "left", "right", "right"]}
-          rows={props.files.map((file) => [
+          headers={["文档类型", "文件名", "时间", "行数", ""]}
+          columnAlign={["left", "left", "left", "right", "right"]}
+          rows={rows.map((file) => [
+            file.kind,
             file.name,
             file.at,
             String(file.rows),
-            <Button key={file.id} variant="secondary" onClick={() => props.onDownload(file.name)}>下载</Button>,
+            <Button key={file.id} variant="secondary" onClick={() => download(file.name)}>下载</Button>,
           ])}
           striped
         />
-      ) : null}
-      {!props.wide ? props.files.map((file) => (
-        <RecordCard key={file.id} name={file.name} date={file.at} action={<Button variant="secondary" onClick={() => props.onDownload(file.name)}>下载</Button>}>
-          <Text size="small" tone="secondary">{file.rows} 行</Text>
-        </RecordCard>
-      )) : null}
+      )}
+      <Pager page={page} total={files.length} onPage={setPage} pageSize={pageSize} onPageSize={(size) => { setPageSize(size); setPage(1); }} />
     </Stack>
   );
 }
 
-function AdminFiles(props: { ctx: Ctx }) {
-  const [imports] = useCanvasState<BatchFile[]>("import-files", IMPORT_FILE_SEED);
-  const [voids] = useCanvasState<BatchFile[]>("void-files", VOID_FILE_SEED);
-  const [note, setNote] = useState("");
+function donorAccountLabel(gift: Gift): string {
+  const name = !gift.anon && gift.display.trim() ? gift.display : "—";
+  return `${name} ${gift.mask || "未填写"}`;
+}
+
+function accountDonors(ctx: Ctx, phone: string): Gift[] {
+  if (phone !== "13900000000") return [];
+  const ids = [
+    !ctx.releasedAlipay ? "sk2" : "",
+    ctx.alsoWechat ? "sk1" : "",
+  ].filter((id) => id);
+  return ids.map((id) => giftById(id));
+}
+
+function accountPerson(ctx: Ctx, phone: string): Person | null {
+  if (phone === "13900000000" && ctx.beneficiaryOn) return personById("p1");
+  return null;
+}
+
+function AccountDonors(props: { ctx: Ctx; phone: string }) {
+  const theme = useHostTheme();
+  const donors = accountDonors(props.ctx, props.phone);
+  const [open, setOpen] = useState(false);
+  if (donors.length === 0) return <Text size="small">—</Text>;
+  const shown = open ? donors : donors.slice(0, 1);
   return (
-    <Stack gap={12}>
-      <Text size="small" tone="secondary">导入和作废分成两个目录。只保留整批成功的 Excel，失败的整批不保存。</Text>
-      {note ? <Text size="small">{note}</Text> : null}
-      <BatchDir title="导入成功" files={imports} wide={props.ctx.adminWide} onDownload={(name) => setNote(`已开始下载「${name}」。`)} />
-      <BatchDir title="作废成功" files={voids} wide={props.ctx.adminWide} onDownload={(name) => setNote(`已开始下载「${name}」。`)} />
+    <Stack gap={4}>
+      {shown.map((gift, index) => (
+        <Row key={gift.id} gap={8} align="center">
+          <CellLink onClick={() => props.ctx.showIdentity(identityIdOf(gift))}>{donorAccountLabel(gift)}</CellLink>
+          {index === 0 && donors.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              style={{
+                margin: 0,
+                padding: 0,
+                border: "none",
+                background: "transparent",
+                cursor: "pointer",
+                color: theme.text.secondary,
+                font: "inherit",
+                fontSize: 12,
+              }}
+            >
+              {open ? "收起" : "展开"}
+            </button>
+          ) : null}
+        </Row>
+      ))}
     </Stack>
+  );
+}
+
+function AccountPerson(props: { ctx: Ctx; phone: string }) {
+  const person = accountPerson(props.ctx, props.phone);
+  if (!person) return <Text size="small">—</Text>;
+  return <CellLink onClick={() => props.ctx.showPerson(person.id)}>{person.name}</CellLink>;
+}
+
+function AccountMobileCard(props: { ctx: Ctx; account: { mask: string; phone: string; admin: boolean; created: string; login: string } }) {
+  const theme = useHostTheme();
+  const account = props.account;
+  return (
+    <div style={{ padding: "8px 0", borderBottom: `1px solid ${theme.stroke.tertiary}` }}>
+      <Stack gap={4}>
+        <Row justify="space-between" align="center" gap={8}>
+          <Row gap={6} align="center" wrap style={{ flex: 1, minWidth: 0 }}>
+            <Reveal mask={account.mask} full={account.phone} />
+            <Pill size="sm" active={account.admin}>{account.admin ? "管理员" : "用户"}</Pill>
+          </Row>
+          <Text size="small" tone="secondary" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{account.created}</Text>
+        </Row>
+        <Text size="small" tone="secondary">最近登录 {account.login}</Text>
+        <Row gap={8} align="center">
+          <Text size="small">捐款人</Text>
+          <AccountDonors ctx={props.ctx} phone={account.phone} />
+        </Row>
+        <Row gap={8} align="center">
+          <Text size="small">受益人</Text>
+          <AccountPerson ctx={props.ctx} phone={account.phone} />
+        </Row>
+      </Stack>
+    </div>
   );
 }
 
 function AdminAdmins(props: { ctx: Ctx }) {
-  const admins = [
-    { name: "周宁", mask: "138****1001", phone: "13800001001" },
+  const wide = props.ctx.adminWide;
+  const accounts = [
+    { mask: "138****1001", phone: "13800001001", admin: true, created: "2026-10-01 09:00", login: "2026-10-18 16:40" },
+    { mask: "139****0000", phone: "13900000000", admin: false, created: "2026-10-12 11:05", login: "2026-10-19 09:18" },
   ];
   const fields: QueryField[] = [
-    { id: "phone", label: "手机号", kind: "key", placeholder: "手机号" },
-    { id: "name", label: "姓名", kind: "name", placeholder: "姓名" },
+    { id: "phone", label: "微信用户唯一 ID", kind: "key", placeholder: "微信用户唯一 ID" },
   ];
   const [query, setQuery] = useState<Record<string, string>>(() => blankQuery(fields));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useCanvasState("page-size", 10);
-  const name = queryText(query, "name");
+  const [queryOpen, setQueryOpen] = useState(false);
   const phone = queryText(query, "phone");
-  const list = admins.filter((admin) => {
-    if (!hasText(admin.name, name)) return false;
-    if (phone && !containsQuery(phone, [admin.phone, admin.mask])) return false;
+  const list = accounts.filter((account) => {
+    if (phone && !containsQuery(phone, [account.phone, account.mask])) return false;
     return true;
   });
-  const rows = takePage(list, page, !props.ctx.adminWide, pageSize);
+  const rows = takePage(list, page, !wide, pageSize);
+  const queryForm = (
+    <QueryForm
+      key={wide ? "desk" : "phone"}
+      wide={wide}
+      fields={fields}
+      onApply={(next) => { setQuery(next); setPage(1); }}
+    />
+  );
+  const note = <Text size="small" tone="tertiary">取消管理权限时把是否管理员改为否，账号仍可登录。已经打开的管理端再请求时也会拒绝。至少保留一名管理员。</Text>;
+  if (!wide) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+        <div className="glimmer-fit" style={{ flex: 1, minHeight: 0, overflowX: "hidden", overflowY: "auto" }}>
+          <Stack gap={10}>
+            <Callout tone="info">一个微信用户唯一 ID 一条账号，这条账号就是捐赠人。身份是管理员或用户。本页只读，没有新增、编辑、删除。</Callout>
+            {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的账号。</Text> : null}
+            {rows.map((account) => (
+              <AccountMobileCard key={account.phone} ctx={props.ctx} account={account} />
+            ))}
+            <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite />
+            {note}
+          </Stack>
+        </div>
+        <QueryDock open={queryOpen} onToggle={() => setQueryOpen((open) => !open)}>
+          {queryForm}
+        </QueryDock>
+      </div>
+    );
+  }
   return (
     <Stack gap={8}>
-      <Callout tone="info">管理员没有状态。新增就是新录入一条记录。不再使用时直接删除这条记录。本页只读，没有新增、编辑、删除。</Callout>
-      <QueryForm wide={props.ctx.adminWide} fields={fields} onApply={(next) => { setQuery(next); setPage(1); }} />
-      {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的管理员。</Text> : null}
-      {props.ctx.adminWide ? (
-        <Table
-          headers={["姓名", "手机号"]}
-          rows={rows.map((admin) => [admin.name, <Reveal key={admin.phone} mask={admin.mask} full={admin.phone} />])}
-          striped
-        />
-      ) : rows.map((admin) => (
-        <RecordCard key={admin.phone} name={admin.name}>
-          <Row gap={8} align="center">
-            <Text size="small">手机号</Text>
-            <Reveal mask={admin.mask} full={admin.phone} />
-          </Row>
-        </RecordCard>
-      ))}
-      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} infinite={!props.ctx.adminWide} />
-      <Text size="small" tone="tertiary">记录删除后仍可使用用户登录，但「我的」不再出现「进入后台」。已经打开的管理端再请求时也会拒绝。至少保留一名管理员。</Text>
+      <Callout tone="info">一个手机号一条账号，没有姓名。身份是管理员或用户。捐款人多于一条时先显示一行，可展开。捐款人、受益人可点进详情。本页只读，没有新增、编辑、删除。</Callout>
+      {queryForm}
+      {list.length === 0 ? <Text size="small" tone="secondary">没有符合条件的账号。</Text> : null}
+      <Table
+        headers={["微信用户唯一 ID", "身份", "创建时间", "最近登录", "捐赠资料", "受益人"]}
+        rows={rows.map((account) => [
+          <Reveal key={account.phone} mask={account.mask} full={account.phone} />,
+          account.admin ? "管理员" : "用户",
+          account.created,
+          account.login,
+          <AccountDonors key={`${account.phone}-donors`} ctx={props.ctx} phone={account.phone} />,
+          <AccountPerson key={`${account.phone}-person`} ctx={props.ctx} phone={account.phone} />,
+        ])}
+        striped
+      />
+      <Pager page={page} total={list.length} onPage={setPage} pageSize={pageSize} onPageSize={setPageSize} />
+      {note}
     </Stack>
   );
 }
@@ -4335,30 +5304,31 @@ function Stage(props: { ctx: Ctx }) {
       <Row justify="space-between" align="end" wrap>
         <Stack gap={2}>
           <H2>{meta.label}</H2>
-          <Text size="small" tone="tertiary">用例手册 {meta.section} · {admin ? (props.ctx.adminWide ? "管理端 · 桌面侧栏" : "管理端 · 移动 360px") : "用户端，宽度 360px"}</Text>
+          <Text size="small" tone="tertiary">用例手册 {meta.section} · {admin ? (props.ctx.adminWide ? "管理端 · 桌面侧栏" : "管理端 · 移动 360px") : (props.ctx.adminWide ? "用户端 · 桌面侧栏" : "用户端 · 移动 360px")}</Text>
         </Stack>
-        {admin ? (
-          <Row gap={8}>
-            <Pill active={props.ctx.adminWide} onClick={() => props.ctx.setAdminWide(true)}>桌面</Pill>
-            <Pill active={!props.ctx.adminWide} onClick={() => props.ctx.setAdminWide(false)}>移动</Pill>
-          </Row>
-        ) : null}
+        <Row gap={8}>
+          <Pill active={props.ctx.adminWide} onClick={() => props.ctx.setAdminWide(true)}>桌面</Pill>
+          <Pill active={!props.ctx.adminWide} onClick={() => props.ctx.setAdminWide(false)}>移动</Pill>
+        </Row>
       </Row>
       {admin ? (
         <AdminFrame screen={props.ctx.screen} ctx={props.ctx}>{body}</AdminFrame>
       ) : (
-        <Phone
-          stretch={props.ctx.screen === "u-login"}
+        <UserFrame
+          wide={props.ctx.adminWide}
+          stretch={props.ctx.screen === "u-login" || (!props.ctx.adminWide && (props.ctx.screen === "u-projects" || props.ctx.screen === "u-gifts" || props.ctx.screen === "u-records"))}
+          pin={!props.ctx.adminWide && (props.ctx.screen === "u-projects" || props.ctx.screen === "u-gifts" || props.ctx.screen === "u-records")}
           tab={tabOf(props.ctx.screen)}
           onTab={(tab) => {
             if (tab === "项目") props.ctx.open("u-projects");
+            if (tab === "商店") props.ctx.open("u-store");
             if (tab === "善款") props.ctx.open("u-gifts");
             if (tab === "我的") props.ctx.open(props.ctx.persona === "guest" ? "u-login" : "u-mine");
           }}
           dialog={props.ctx.pendingUnclaim ? <UnclaimDialog ctx={props.ctx} /> : null}
         >
           {body}
-        </Phone>
+        </UserFrame>
       )}
     </Stack>
   );
@@ -4371,6 +5341,12 @@ function ScreenBody(props: { ctx: Ctx }) {
       return <UserProjects ctx={ctx} />;
     case "u-project":
       return <UserProject key={ctx.projectId} ctx={ctx} />;
+    case "u-store":
+      return <UserStore ctx={ctx} />;
+    case "u-goods":
+      return <UserGoods ctx={ctx} />;
+    case "u-pay":
+      return <UserPay ctx={ctx} />;
     case "u-gifts":
       return <UserGifts ctx={ctx} />;
     case "u-login":
@@ -4425,6 +5401,8 @@ function ScreenBody(props: { ctx: Ctx }) {
       return <AdminProgress key="new" ctx={ctx} />;
     case "a-progress-edit":
       return <AdminProgress key="edit" ctx={ctx} mode="edit" />;
+    case "a-goods":
+      return <AdminGoods />;
     case "a-people":
       return <AdminPeople ctx={ctx} />;
     case "a-person-new":
@@ -4470,17 +5448,26 @@ export default function GlimmerPrototype() {
   const goneGifts = voided.map((item) => item.id);
   const [adminWide, setAdminWide] = useCanvasState("admin-wide", true);
   const [giftBack, setGiftBack] = useState<ScreenId>("a-gifts");
+  const [entrySeed, setEntrySeed] = useState<EntrySeed | null>(null);
 
   useEffect(() => {
-    if (screen === "u-benefit" || (screen as string) === "u-bind" || (screen as string) === "u-bind-ok") setScreen("u-mine");
+    if (screen === "u-benefit" || (screen as string) === "u-bind" || (screen as string) === "u-bind-ok" || screen === "u-reset") setScreen(screen === "u-reset" ? "u-login" : "u-mine");
+    if (["a-entry", "a-import", "a-identities", "a-identity", "a-identity-new", "a-identity-edit", "a-files", "a-void-batch", "a-correct"].includes(screen)) setScreen(screen === "a-files" || screen === "a-void-batch" ? "a-gifts" : "a-goods");
     if ((screen as string) === "a-home") setScreen("a-projects");
     if ((screen as string) === "a-gift" || (screen as string) === "a-pick-project") setScreen("a-gifts");
   }, [screen]);
 
   const open = (id: ScreenId, nextNotice?: string) => {
+    setEntrySeed(null);
     setNotice(nextNotice ?? "");
     setPendingUnclaim("");
     setScreen(id);
+  };
+  const openEntry = (seed: EntrySeed, nextNotice?: string) => {
+    setEntrySeed(seed);
+    setNotice(nextNotice ?? "");
+    setPendingUnclaim("");
+    setScreen("a-entry");
   };
   const ctx: Ctx = {
     persona,
@@ -4512,7 +5499,7 @@ export default function GlimmerPrototype() {
     identityId,
     showIdentity: (id) => {
       setIdentityId(id);
-      open("a-identity");
+      open("a-admins");
     },
     personId,
     showPerson: (id) => {
@@ -4548,6 +5535,8 @@ export default function GlimmerPrototype() {
     setPasswordHint: (phone, hint) => setPasswordHints((prev) => ({ ...prev, [phone]: hint })),
     adminWide,
     setAdminWide,
+    entrySeed,
+    openEntry,
   };
 
   return (
@@ -4564,10 +5553,10 @@ export default function GlimmerPrototype() {
       <Stack gap={6}>
         <H1>微光原型</H1>
         <Text tone="secondary">
-          按《产品需求文档》和《用户用例手册》V1.0 画出的可点击原型。左侧是页面目录，右侧是对应画面。金额和名单来自手册第 6 章的示例，不会写入真实数据。
+          按《产品需求文档》和《用户用例手册》V1.1 画出的可点击原型。左侧是页面目录，右侧是对应画面。金额和名单来自手册第 6 章的示例，不会写入真实数据。
         </Text>
         <Text size="small" tone="tertiary">
-          访客不登录。登录用户 139****0000 已认领支付宝「张先生」，并绑定受益人李明。管理员周宁 138****1001 已录入，从「我的」的「进入后台」进入项目列表。
+          访客不登录。登录用户是微信用户「张先生」，账号就是捐赠人，并绑定受助人李明。管理员周宁已用微信用户唯一 ID 录入。桌面登录是扫码，移动端是微信内授权。商店购买生成消费记录。
         </Text>
       </Stack>
       <Row gap={8} align="center" wrap>
